@@ -1,0 +1,17 @@
+# Installed dependencies, builds and local runtime files
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/__pycache__/
+**/.venv/
+*.py[cod]
+*.log
+*.tsbuildinfo
+*.local
+.env
+.env.*
+!.env.example
+/.vs/
+/.vscode/
+/.idea/
+/package-lock.json
