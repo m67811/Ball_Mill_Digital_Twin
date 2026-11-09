@@ -1,5 +1,7 @@
 # Подключение интерфейса мельницы к S7-PLCSIM
 
+Пошаговая настройка NetToPLCSim и загрузка `PLC_BallMill.ini` описаны в [NETTOPLCSIM.md](NETTOPLCSIM.md).
+
 1. Запустите TIA Portal и S7-PLCSIM, затем включите NetToPLCSim с адресом `127.0.0.1:102`.
 2. Запустите `start_plc_bridge.bat` в корне `C:\Ball_Mill_Digital_Twin`.
 3. Откройте `http://localhost:5173`, в панели «ПЛК · S7-PLCSIM» оставьте Rack `0`, Slot `1`, порт `102` и нажмите «Подключить ПЛК».
