@@ -65,6 +65,29 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .model-status { margin: 12px 0 0; padding: 9px 10px; border: 1px solid #416958; border-radius: 7px; color: #a8e4c8; font-size: 11px; line-height: 1.4; }
 .model-status.problem { border-color: #8b6652; color: #ffc19f; }
 
+.signal-map { margin-bottom: 16px; border: 1px solid #41615a; border-radius: 9px; background: #142b2c; overflow: hidden; }
+.signal-map > summary, .signal-group > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; cursor: pointer; list-style: none; }
+.signal-map > summary::-webkit-details-marker, .signal-group > summary::-webkit-details-marker { display: none; }
+.signal-map > summary { padding: 12px; color: #dff4eb; }
+.signal-map > summary > span:first-child, .signal-group > summary > span { display: grid; gap: 3px; min-width: 0; }
+.signal-map > summary strong, .signal-group > summary strong { font-size: 12px; }
+.signal-map > summary small, .signal-group > summary small { color: #91aaa2; font-size: 10px; font-weight: 400; }
+.signal-map > summary > span:last-child { color: #8bd8b9; font-size: 16px; transition: transform .15s; }
+.signal-map[open] > summary > span:last-child { transform: rotate(90deg); }
+.signal-intro, .signal-footnote { margin: 0; padding: 0 12px 10px; color: #9bb4ab; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+.signal-group { margin: 0 8px 8px; border: 1px solid #34544d; border-radius: 7px; overflow: hidden; }
+.signal-group > summary { padding: 10px; background: #1b3936; }
+.signal-group > summary em { flex-shrink: 0; color: #a5dabe; font-size: 10px; font-style: normal; text-align: right; }
+.signal-rows { display: grid; }
+.signal-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 9px 10px; border-top: 1px solid #2d4944; }
+.signal-name, .signal-reading { display: grid; gap: 3px; min-width: 0; }
+.signal-name strong { color: #dbece5; font-size: 11px; font-weight: 600; overflow-wrap: anywhere; }
+.signal-name span { color: #8fa9a0; font-size: 10px; line-height: 1.35; overflow-wrap: anywhere; }
+.signal-reading { text-align: right; justify-items: end; }
+.signal-reading b { color: #f1deba; font-size: 11px; font-weight: 650; white-space: nowrap; }
+.signal-reading code { color: #91b3a8; font-size: 9px; white-space: nowrap; }
+.signal-footnote { padding: 0 12px 10px; }
+
 .settings-range, .settings-field { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; margin: 13px 0 7px; }
 .settings-range strong { flex-shrink: 0; color: #a6e8d0; font-variant-numeric: tabular-nums; }
 .settings-field span { min-width: 0; line-height: 1.4; }

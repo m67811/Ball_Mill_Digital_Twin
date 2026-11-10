@@ -10,18 +10,13 @@ import { DriveSettings } from './DriveSettings'
 import { MassDriveSettings } from './MassDriveSettings'
 import { MonitorPanel } from './MonitorPanel'
 import { PlcConnection } from './PlcConnection'
+import type { PlcStatus } from './PlcConnection'
+import { PlcSignals } from './PlcSignals'
 import type { RemoteModelState } from './modelRemote'
 import { ChartTrigger, TelemetryChart } from './TelemetryCharts'
 import type { ChartMetric, ChartSelection } from './TelemetryCharts'
 import { appendTelemetry } from './telemetryHistory'
 import type { TelemetrySample } from './telemetryHistory'
-type PlcStatus = {
-  connected: boolean
-  config: { host: string; rack: number; slot: number; port: number } | null
-  values: { motorReady: boolean; motorStart: boolean } | null
-  updatedAt: number | null
-  error: string | null
-}
 const PLC_API = 'http://127.0.0.1:8765/api/plc'
 const MODEL_API = 'http://127.0.0.1:8766/api/model'
 
@@ -299,6 +294,7 @@ export default function App() {
         </nav>
         <div className="panel-content">
           <section aria-label="Подключение ПЛК" hidden={activePanel !== 'plc'}>
+            <PlcSignals status={plcStatus} />
             <PlcConnection onStatus={handlePlcStatus} />
             {plcMode && <p className={'model-status' + (modelError ? ' problem' : '')} role="status">
               {modelError || (remoteModel?.ready ? 'Фоновый расчёт активен · данные передаются в DB100' : 'Запуск фонового расчёта…')}

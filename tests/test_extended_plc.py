@@ -56,6 +56,9 @@ class ExtendedTelemetryTests(unittest.TestCase):
         self.assertEqual(struct.unpack('>I', self.client.writes[-1][2][36:40]), (2,))
         self.assertIsNotNone(status['extended']['updatedAt'])
         self.assertIsNone(status['extended']['error'])
+        self.assertEqual(status['extended']['values']['motorCurrentA'], self.extended['motorCurrentA'])
+        self.assertEqual(status['extended']['values']['updateCounter'], 1)
+        self.assertTrue(status['extended']['values']['lubricationPumpOn'])
 
     def test_bad_signature_or_invalid_data_never_writes_db102(self):
         self.client.signature = bytes(4)
@@ -88,6 +91,10 @@ class ExtendedTelemetryTests(unittest.TestCase):
             self.assertTrue(self.bridge.control['valid'])
             self.assertTrue(self.bridge.control['pumpOn'])
             self.assertEqual(self.bridge.control['targetRpm'], 15.0)
+            client.control = struct.pack('>I B 3x f', plc_bridge.CONTROL_MAGIC, 0, 17.0)
+            self.bridge._read()
+            self.assertFalse(self.bridge.control['speedEnabled'])
+            self.assertEqual(self.bridge.control['targetRpm'], 17.0, 'show stored target even when PLC speed is disabled')
             client.control = struct.pack('>I B 3x f', 0, 3, 15.0)
             self.bridge._read()
             self.assertFalse(self.bridge.control['valid'])

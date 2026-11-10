@@ -11,6 +11,7 @@
     "test:model": "node --test tests/modelService.test.mjs",
     "test:monitoring": "node --test tests/monitoring.test.mjs tests/advisories.test.mjs",
     "test:charts": "node --test tests/telemetryHistory.test.mjs tests/telemetryChart.test.mjs",
+    "test:signals": "node --test tests/plcSignals.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

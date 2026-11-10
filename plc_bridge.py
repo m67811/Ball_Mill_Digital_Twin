@@ -45,6 +45,7 @@ class PlcBridge:
         self.extended_error: str | None = None
         self.extended_updated: float | None = None
         self.extended_sequence = 0
+        self.extended_values: dict[str, Any] | None = None
         self.control: dict[str, Any] = {"enabled": CONTROL_DB is not None, "valid": False, "error": None}
         self.pulses: dict[int, float] = {}
         self.owns_ready = False
@@ -69,7 +70,7 @@ class PlcBridge:
                     raise ValueError("Задание скорости DB103 должно быть от 1 до 30 об/мин.")
                 self.control = {"enabled": True, "valid": True, "error": None,
                                 "pumpOn": bool(data[4] & 1), "speedEnabled": speed_enabled,
-                                "targetRpm": target if speed_enabled else None}
+                                "targetRpm": target if math.isfinite(target) else None}
             except Exception as exc:
                 self.control = {"enabled": True, "valid": False, "error": str(exc)}
         return {
@@ -106,6 +107,7 @@ class PlcBridge:
                     self.owns_ready = False
                     self.control = {"enabled": CONTROL_DB is not None, "valid": False, "error": None}
                     self.extended_updated = None
+                    self.extended_values = None
 
     def status(self) -> dict[str, Any]:
         with self.lock:
@@ -118,7 +120,7 @@ class PlcBridge:
                 "error": self.error,
                 "extended": {"enabled": EXTENDED_DB is not None, "updatedAt": self.extended_updated,
                              "fresh": self.extended_updated is not None and time.time() - self.extended_updated < 3,
-                             "error": self.extended_error},
+                             "error": self.extended_error, "values": self.extended_values},
                 "control": self.control,
             }
 
@@ -247,6 +249,9 @@ class PlcBridge:
                     self.client.db_write(EXTENDED_DB, 4, bytearray(struct.pack(">9fI2f2i", *values, sequence, *oil, *states)))
                     self.extended_sequence = sequence
                     self.extended_updated = time.time()
+                    self.extended_values = {**dict(zip(EXTENDED_FIELDS, values)), "updateCounter": sequence,
+                                            "oilPressureBar": oil[0], "oilTempC": oil[1],
+                                            "lubricationPumpOn": states[0], "lubricationReady": states[1]}
                     self.extended_error = None
                 except Exception as exc:
                     self.extended_error = str(exc)
@@ -264,6 +269,7 @@ class PlcBridge:
                 self.client = None
         self.config = None
         self.extended_updated = None
+        self.extended_values = None
         self.extended_error = None
         self.control = {"enabled": CONTROL_DB is not None, "valid": False, "error": None}
 

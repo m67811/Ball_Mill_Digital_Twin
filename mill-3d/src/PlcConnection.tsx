@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-type PlcValues = {
+export type PlcValues = {
   bearingTempC: number
   motorReady: boolean
   startCmd: boolean
@@ -10,14 +10,21 @@ type PlcValues = {
   motorStart: boolean
 }
 
-type PlcStatus = {
+export type ExtendedValues = {
+  motorCurrentA: number; motorElectricalKw: number; motorPowerKw: number; motorTempC: number
+  gearboxTempC: number; vibrationMmS: number; mediaMassKg: number; solidPercent: number
+  runningSeconds: number; updateCounter: number; oilPressureBar: number; oilTempC: number
+  lubricationPumpOn: boolean; lubricationReady: boolean
+}
+
+export type PlcStatus = {
   connected: boolean
   config: { host: string; rack: number; slot: number; port: number } | null
   values: PlcValues | null
   updatedAt: number | null
   error: string | null
-  extended?: { enabled: boolean; updatedAt: number | null; fresh: boolean; error: string | null }
-  control?: { enabled: boolean; valid: boolean; error: string | null; speedEnabled?: boolean }
+  extended?: { enabled: boolean; updatedAt: number | null; fresh: boolean; error: string | null; values?: ExtendedValues | null }
+  control?: { enabled: boolean; valid: boolean; error: string | null; speedEnabled?: boolean; pumpOn?: boolean; targetRpm?: number | null }
 }
 
 const API = 'http://127.0.0.1:8765/api/plc'
@@ -47,7 +54,7 @@ export function PlcConnection({ onStatus }: { onStatus: (status: PlcStatus) => v
       if (polling) return
       polling = true
       try {
-        const next = await readResponse(await fetch(`${API}/status`, { cache: 'no-store' }))
+        const next = await readResponse(await fetch(`${API}/status`, { cache: 'no-store', signal: AbortSignal.timeout(3000) }))
         if (active) {
           setStatus(next)
           setBridgeAvailable(true)
