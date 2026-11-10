@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import type { KeyboardEvent, ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useState } from 'react'
+import type { ReactNode } from 'react'
 import type { PlcStatus } from './PlcConnection'
 
 type Signal = { name: string; address: string; description: string; value: ReactNode }
@@ -89,46 +88,26 @@ const filters: [SignalFilter, string][] = [
   ['db100', 'DB100/101'], ['db102', 'DB102'], ['db103', 'DB103'],
 ]
 
-export function PlcSignals({ status }: { status: PlcStatus | null }) {
-  const [open, setOpen] = useState(false)
+export function PlcSignals({ status, open, onClose }: { status: PlcStatus | null; open: boolean; onClose: () => void }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<SignalFilter>('all')
-  const trigger = useRef<HTMLButtonElement>(null)
-  const search = useRef<HTMLInputElement>(null)
-  const dialog = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const returnFocus = trigger.current
-    search.current?.focus()
-    return () => returnFocus?.focus()
-  }, [open])
-
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape') { event.preventDefault(); setOpen(false); return }
-    if (event.key !== 'Tab') return
-    const controls = dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)')
-    if (!controls?.length) return
-    const first = controls[0], last = controls[controls.length - 1]
-    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+  function close() {
+    onClose()
+    document.getElementById('signals-toggle')?.focus()
   }
 
-  return <>
-    <button ref={trigger} type="button" className="tools-toggle signals-toggle" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-      <span aria-hidden="true">↔</span>Сигналы ПЛК
-    </button>
-    {open && createPortal(<div className="signal-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false) }}>
-      <div className="signal-dialog" ref={dialog} role="dialog" aria-modal="true" aria-labelledby="signals-title" onKeyDown={onKeyDown}>
-        <header className="signal-dialog-head"><div><span className="signal-eyebrow">ЦИФРОВОЙ ДВОЙНИК · ПЛК</span>
-          <h2 id="signals-title">Карта сигналов</h2><p>Адреса, направления и текущие значения</p></div>
-          <button type="button" className="signal-close" aria-label="Закрыть карту сигналов" onClick={() => setOpen(false)}>×</button></header>
+  return <aside id="plc-signals-panel" className="assembly-tools signals-panel" aria-label="Сигналы ПЛК" hidden={!open}
+    onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); close() } }}>
+        <header className="signal-panel-head"><div><span className="panel-kicker">ПЛК · ОБМЕН ДАННЫМИ</span>
+          <h2>Карта сигналов</h2></div>
+          <button type="button" className="signal-close" aria-label="Закрыть карту сигналов" onClick={close}>×</button></header>
+        <div className="panel-content">
         <div className="signal-toolbar"><label className="signal-search"><span>Поиск по названию, тегу или адресу</span>
-          <input ref={search} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Например, температура или DB100.DBD0" /></label>
+          <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Температура или DB100.DBD0" /></label>
           <nav className="signal-filters" aria-label="Фильтр сигналов">{filters.map(([key, label]) =>
             <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</button>)}</nav></div>
-        <div className="signal-dialog-body"><PlcSignalsContent status={status} filter={filter} query={query} />
-          <p className="signal-empty">По вашему запросу сигналы не найдены.</p></div>
-      </div>
-    </div>, document.body)}
-  </>
+        <PlcSignalsContent status={status} filter={filter} query={query} />
+          <p className="signal-empty">По вашему запросу сигналы не найдены.</p>
+        </div>
+  </aside>
 }

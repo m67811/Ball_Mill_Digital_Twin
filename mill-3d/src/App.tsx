@@ -60,6 +60,7 @@ export default function App() {
   const [modelError, setModelError] = useState<string | null>(null)
   const [activePanel, setActivePanel] = useState<'plc' | 'load' | 'drive' | 'monitor' | 'view'>('plc')
   const [panelOpen, setPanelOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 700)
+  const [signalsOpen, setSignalsOpen] = useState(false)
   const brakeHeld = plcMode ? Boolean(remoteModel?.telemetry.brakeHeld) : Boolean(telemetry?.brakeHeld && !localStopPending)
   const historyKey = `${plcMode ? 'plc' : 'local'}:${JSON.stringify(setup)}`
   const chartSamples = history.key === historyKey ? history.samples : []
@@ -275,12 +276,16 @@ export default function App() {
       </header>
 
       <div className="scene-actions">
-        <PlcSignals status={plcStatus} />
+        <button id="signals-toggle" className="tools-toggle signals-toggle" type="button" aria-expanded={signalsOpen} aria-controls="plc-signals-panel"
+          onClick={() => { setSignalsOpen(open => !open); setPanelOpen(false) }}>
+          <span aria-hidden="true">{signalsOpen ? '×' : '↔'}</span>{signalsOpen ? 'Скрыть сигналы' : 'Сигналы ПЛК'}
+        </button>
         <button className="tools-toggle" type="button" aria-expanded={panelOpen} aria-controls="mill-panel"
-          onClick={() => setPanelOpen(open => !open)}>
+          onClick={() => { setPanelOpen(open => !open); setSignalsOpen(false) }}>
           <span aria-hidden="true">{panelOpen ? '×' : '☰'}</span>{panelOpen ? 'Скрыть панель' : 'Панель настроек'}
         </button>
       </div>
+      <PlcSignals status={plcStatus} open={signalsOpen} onClose={() => setSignalsOpen(false)} />
       <aside id="mill-panel" className="assembly-tools" aria-label="Настройки мельницы" hidden={!panelOpen}>
         <div className="panel-top">
           <div><span className="panel-kicker">МЕЛЬНИЦА</span><h2>Панель настроек</h2></div>

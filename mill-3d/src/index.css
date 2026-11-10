@@ -70,21 +70,17 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .signal-group > header > span { display: grid; gap: 4px; min-width: 0; }
 .signal-group > header strong { font-size: 12px; }
 .signal-group > header small { color: #91aaa2; font-size: 10px; font-weight: 400; }
-.signal-overlay { position: fixed; z-index: 200; inset: 0; display: grid; place-items: center; padding: 20px; background: #081215c9; backdrop-filter: blur(5px); }
-.signal-dialog { display: flex; flex-direction: column; width: min(940px, 100%); max-height: min(860px, calc(100dvh - 40px)); min-height: 0; overflow: hidden; border: 1px solid #4c7367; border-radius: 14px; background: #102326; color: #dcece5; box-shadow: 0 24px 70px #000a; }
-.signal-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 22px 26px 16px; }
-.signal-eyebrow { color: #80c4b8; font-size: 10px; font-weight: 700; letter-spacing: .11em; }
-.signal-dialog-head h2 { margin: 5px 0; color: #f2f8f4; font-size: 22px; }
-.signal-dialog-head p { margin: 0; color: #9db7ae; font-size: 12px; }
+.signals-panel { width: min(420px, calc(100% - 40px)); }
+.signal-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 16px 14px; border-bottom: 1px solid #345149; }
+.signal-panel-head h2 { margin: 4px 0 0; color: #eef6f2; font-size: 17px; font-weight: 600; }
 .signal-close { width: 36px; height: 36px; flex: 0 0 36px; border: 1px solid #45675e; border-radius: 8px; background: #1c3d37; color: #e2f2ea; font-size: 22px; line-height: 1; }
-.signal-toolbar { display: grid; gap: 12px; padding: 0 26px 16px; border-bottom: 1px solid #345149; }
+.signal-toolbar { display: grid; gap: 12px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid #345149; }
 .signal-search { display: grid; gap: 6px; color: #a9c1b7; font-size: 11px; }
 .signal-search input { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid #52766a; border-radius: 8px; background: #1a3735; color: #f1f7f4; }
 .signal-search input::placeholder { color: #87a79d; }
 .signal-filters { display: flex; flex-wrap: wrap; gap: 6px; }
 .signal-filters button { padding: 7px 10px; border: 1px solid #385b50; border-radius: 6px; background: #17332f; color: #a9c5b9; font-size: 11px; }
 .signal-filters button[aria-pressed="true"] { border-color: #73cda7; background: #285447; color: #e0f9ea; }
-.signal-dialog-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 18px 26px 24px; scrollbar-width: thin; scrollbar-color: #52756c transparent; }
 .signal-map-content { display: grid; gap: 12px; }
 .signal-footnote { margin: 0; color: #9bb4ab; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
 .signal-group { border: 1px solid #34544d; border-radius: 8px; overflow: hidden; }
@@ -102,12 +98,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .signal-map-content:not(:has(.signal-group)) + .signal-empty { display: block; }
 
 @media (max-width: 600px) {
-  .signal-overlay { padding: 8px; }
-  .signal-dialog { max-height: calc(100dvh - 16px); }
-  .signal-dialog-head { padding: 16px 16px 12px; }
-  .signal-dialog-head h2 { font-size: 19px; }
-  .signal-toolbar { padding: 0 16px 12px; }
-  .signal-dialog-body { padding: 12px 16px 18px; }
   .signal-row { padding: 9px 10px; gap: 6px; }
 }
 
