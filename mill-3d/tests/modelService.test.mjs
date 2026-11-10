@@ -47,6 +47,19 @@ test('background physics keeps updating the PLC without a browser and accepts a 
     assert.ok(writes - previousWrites >= 8, 'PLC is updated repeatedly without a browser')
     assert.ok(traveled > 40 && traveled < 330, `angle advances: ${traveled}`)
     assert.ok(second.telemetry.rpm > 5, 'rotor continues to turn')
+    const profile = { startSeconds: 8, stopSeconds: 4 }
+    const profileResponse = await fetch(`${endpoint}/drive-profile`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile }),
+    })
+    assert.equal(profileResponse.status, 200, 'profile can be changed while running')
+    const withProfile = await state()
+    assert.deepEqual(withProfile.driveProfile, profile)
+    assert.ok(withProfile.telemetry.rpm > 5, 'changing the profile does not reset the running simulation')
+    const invalidProfile = await fetch(`${endpoint}/drive-profile`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile: { ...profile, stopSeconds: 0 } }),
+    })
+    assert.equal(invalidProfile.status, 400)
+    assert.deepEqual((await state()).driveProfile, profile)
     running = false
     let stopped = false
     for (let i = 0; i < 70; i++) {

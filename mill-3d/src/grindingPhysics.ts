@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import type { RigidBody } from '@dimforge/rapier3d-compat'
-import { DEFAULT_SETUP, DRIVE, MEDIA, packingSites, setupSummary, validateSetup } from './millPhysicsConfig.ts'
-import type { MillSetup, MillTelemetry } from './millPhysicsConfig.ts'
+import { DEFAULT_DRIVE_PROFILE, DEFAULT_SETUP, DRIVE, MEDIA, packingSites, setupSummary, validateSetup } from './millPhysicsConfig.ts'
+import type { DriveProfile, MillSetup, MillTelemetry } from './millPhysicsConfig.ts'
 
 let initialization: Promise<void> | undefined
 const rotationX = (angle: number) => ({ x: Math.sin(angle / 2), y: 0, z: 0, w: Math.cos(angle / 2) })
@@ -36,7 +36,8 @@ export class GrindingSimulation {
   private inertia = 0
   private leftBearing = 0
   private rightBearing = 0
-  private motorEnabled = false
+  private stopping = false
+  private brakingRateRpmPerSecond = 0
 
   constructor(setup: MillSetup = DEFAULT_SETUP) {
     const invalid = validateSetup(setup)
@@ -126,7 +127,7 @@ export class GrindingSimulation {
       rpm: this.rpm, angleDeg: ((this.angle * 180 / Math.PI) % 360 + 360) % 360,
       commandRpm: this.commandRpm, torqueNm: this.filteredTorque,
       loadTorqueNm: this.filteredLoad, tangentialForceN: this.filteredTorque / DRIVE.pitchRadius,
-      motorTorqueNm: this.motorEnabled ? this.filteredTorque / ratio : 0,
+      motorTorqueNm: this.brakeHeld ? 0 : this.filteredTorque / ratio,
       motorPowerKw: this.filteredPower, brakePowerKw: this.filteredBrakePower,
       leftBearingN: this.leftBearing, rightBearingN: this.rightBearing,
       inertiaKgM2: this.inertia, limited: this.limitedTime > 0.35, brakeHeld: this.brakeHeld,
@@ -151,21 +152,24 @@ export class GrindingSimulation {
     }
   }
 
-  advance(delta: number, running: boolean, targetRpm: number) {
+  advance(delta: number, running: boolean, targetRpm: number, profile: DriveProfile = DEFAULT_DRIVE_PROFILE) {
     if (this.disposed) return
-    if (this.motorEnabled && !running) {
-      // Stop starts from measured speed, even if a saturated drive never reached its target.
+    if (!running && !this.brakeHeld && !this.stopping) {
+      // Capture measured speed once, including when restoring a moving PLC state.
       this.commandRpm = this.rpm
+      this.brakingRateRpmPerSecond = Math.abs(this.rpm) / profile.stopSeconds
       this.integral = 0
+      this.stopping = true
     }
-    this.motorEnabled = running
+    if (running) this.stopping = false
     this.accumulator += Math.min(Math.max(delta, 0), MEDIA.maxFrameDelta)
     const target = running ? Math.max(0, Math.min(targetRpm, 30)) : 0
     while (this.accumulator + 1e-10 >= MEDIA.timestep) {
       this.previousPositions.set(this.positions)
       this.previousAngle = this.angle
       const oldCommand = this.commandRpm
-      this.commandRpm += Math.sign(target - this.commandRpm) * Math.min(Math.abs(target - this.commandRpm), (running ? 2 : 3) * MEDIA.timestep)
+      const rampRate = running ? Math.max(target, 1) / profile.startSeconds : this.brakingRateRpmPerSecond
+      this.commandRpm += Math.sign(target - this.commandRpm) * Math.min(Math.abs(target - this.commandRpm), rampRate * MEDIA.timestep)
       if (running && this.brakeHeld) {
         this.rotor.setEnabledRotations(true, false, false, true)
         this.brakeHeld = false
@@ -185,11 +189,13 @@ export class GrindingSimulation {
         const limit = running ? this.setup.maxDrumTorqueNm : Math.max(this.setup.maxDrumTorqueNm, this.summary.mediaMassKg * MEDIA.gravity * MEDIA.innerRadius)
         this.driveTorque = Math.max(-limit, Math.min(limit, demand))
         if (!running) {
-          // A service brake dissipates energy; it cannot accelerate the mill toward a speed target.
-          this.driveTorque = -Math.sign(omegaBefore) * Math.min(limit,
-            this.inertia * 3 * Math.PI * 2 / 60 + Math.abs(this.filteredLoad))
-        }
-        if (Math.abs(demand) < limit || demand * error < 0) this.integral += error * MEDIA.timestep
+          // A controlled drive may supply torque to prevent the charge from stopping too quickly.
+          // Motoring torque remains limited by the drive; the service brake has its own limit.
+          if (this.driveTorque * omegaBefore > 0) {
+            this.driveTorque = Math.sign(this.driveTorque) * Math.min(Math.abs(this.driveTorque), this.setup.maxDrumTorqueNm)
+          }
+          if (Math.abs(demand - this.driveTorque) < 1e-6 || (demand - this.driveTorque) * error < 0) this.integral += error * MEDIA.timestep
+        } else if (Math.abs(demand) < limit || demand * error < 0) this.integral += error * MEDIA.timestep
         this.limitedTime = running && Math.abs(demand) >= limit && Math.abs(error) > 0.08 ? this.limitedTime + MEDIA.timestep : 0
         this.rotor.addTorque({ x: this.driveTorque - friction, y: 0, z: 0 }, true)
       }
@@ -201,7 +207,7 @@ export class GrindingSimulation {
       this.filteredTorque += smoothing * (this.driveTorque - this.filteredTorque)
       this.filteredLoad += smoothing * (loadTorque - this.filteredLoad)
       const power = this.driveTorque * omega / 1000
-      const motorPower = running ? (power >= 0 ? power / DRIVE.efficiency : power * DRIVE.efficiency) : 0
+      const motorPower = running || power > 0 ? (power >= 0 ? power / DRIVE.efficiency : power * DRIVE.efficiency) : 0
       this.filteredPower += smoothing * (motorPower - this.filteredPower)
       this.filteredBrakePower += smoothing * ((running ? 0 : Math.max(0, -power)) - this.filteredBrakePower)
       if (!running && (Math.abs(this.rpm) < 0.05 || omegaBefore * omega < 0)) {
@@ -211,6 +217,7 @@ export class GrindingSimulation {
         this.integral = 0
         this.commandRpm = 0
         this.rpm = 0
+        this.stopping = false
       }
       const attitude = this.rotor.rotation()
       const measuredAngle = 2 * Math.atan2(attitude.x, attitude.w)

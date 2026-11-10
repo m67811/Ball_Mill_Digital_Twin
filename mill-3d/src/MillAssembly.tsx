@@ -6,8 +6,7 @@ import type { Group } from 'three'
 import { GrindingMedia } from './GrindingMedia'
 import type { GrindingSimulation } from './grindingPhysics'
 import { MEDIA } from './millPhysicsConfig'
-import type { PhysicsStatus } from './millPhysicsConfig'
-import type { MillSetup, MillTelemetry } from './millPhysicsConfig'
+import type { DriveProfile, PhysicsStatus, MillSetup, MillTelemetry } from './millPhysicsConfig'
 import { MillReadouts } from './MillReadouts'
 import type { RemoteModelState } from './modelRemote'
 
@@ -179,8 +178,9 @@ function Callout({ at, text }: { at: Point; text: string }) {
   </Html>
 }
 
-export function MillAssembly({ isRunning, targetRpm, cutaway, labels, onPhysicsStatus, setup, telemetry, onTelemetry, readouts, remote, remoteMode }: {
+export function MillAssembly({ isRunning, targetRpm, driveProfile, cutaway, labels, onPhysicsStatus, setup, telemetry, onTelemetry, readouts, remote, remoteMode }: {
   isRunning: boolean; targetRpm: number; cutaway: boolean; labels: boolean
+  driveProfile: DriveProfile
   onPhysicsStatus: (status: PhysicsStatus) => void
   setup: MillSetup; telemetry: MillTelemetry | null; onTelemetry: (value: MillTelemetry) => void; readouts: boolean
   remote: RemoteModelState | null; remoteMode: boolean
@@ -228,7 +228,7 @@ export function MillAssembly({ isRunning, targetRpm, cutaway, labels, onPhysicsS
     shownRemoteAngle.current = null
     const state = simulation.current
     if (!state) return
-    state.advance(delta, isRunning, targetRpm)
+    state.advance(delta, isRunning, targetRpm, driveProfile)
     const angle = state.renderAngle
     if (drum.current) drum.current.rotation.x = angle
     // Illustrative 64:16 tooth ratio. Input reduction is illustrative 6:1.

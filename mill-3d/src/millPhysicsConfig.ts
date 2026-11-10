@@ -17,6 +17,21 @@ export const MEDIA = {
 
 export type PhysicsStatus = 'loading' | 'ready' | 'error'
 
+export type DriveProfile = {
+  startSeconds: number
+  stopSeconds: number
+}
+
+// Demonstration settings, not calibrated to a particular mill.
+export const DEFAULT_DRIVE_PROFILE: DriveProfile = { startSeconds: 10, stopSeconds: 25 }
+
+export function validateDriveProfile(profile: DriveProfile): string | null {
+  if (!profile || !Number.isFinite(profile.startSeconds) || !Number.isFinite(profile.stopSeconds)) return 'Введите числовые значения времени.'
+  if (profile.startSeconds < 1 || profile.startSeconds > 120) return 'Время разгона: от 1 до 120 с.'
+  if (profile.stopSeconds < 1 || profile.stopSeconds > 120) return 'Время торможения: от 1 до 120 с.'
+  return null
+}
+
 export type MillSetup = {
   diameterMm: number
   count: number

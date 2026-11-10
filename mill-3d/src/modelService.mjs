@@ -2,7 +2,7 @@
 import http from 'node:http'
 import { performance } from 'node:perf_hooks'
 import { createGrindingSimulation } from './grindingPhysics.ts'
-import { DEFAULT_SETUP, validateSetup } from './millPhysicsConfig.ts'
+import { DEFAULT_DRIVE_PROFILE, DEFAULT_SETUP, validateDriveProfile, validateSetup } from './millPhysicsConfig.ts'
 
 const api = process.env.MILL_PLC_API || 'http://127.0.0.1:8765/api/plc'
 const port = Number(process.env.MILL_MODEL_PORT || 8766)
@@ -11,6 +11,7 @@ const parentPid = Number(process.argv[2])
 let simulation = await createGrindingSimulation(DEFAULT_SETUP)
 let setup = { ...DEFAULT_SETUP }
 let targetRpm = 12
+let driveProfile = { ...DEFAULT_DRIVE_PROFILE }
 let motorOn = false
 let seeded = false
 let connected = false
@@ -23,7 +24,7 @@ const modelTimer = setInterval(() => {
   const now = performance.now()
   const elapsed = Math.max(0, (now - lastTick) / 1000)
   lastTick = now
-  if (!changingSetup) simulation.advance(elapsed, motorOn && connected, targetRpm)
+  if (!changingSetup) simulation.advance(elapsed, motorOn && connected, targetRpm, driveProfile)
 }, 25)
 
 let exchanging = false
@@ -76,12 +77,12 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'OPTIONS') return reply(req, res, 200, {})
     if (req.method === 'GET' && req.url === '/api/model/state') {
       return reply(req, res, 200, {
-        ready: seeded && !changingSetup, connected, lastWrite, lastError, targetRpm,
+        ready: seeded && !changingSetup, connected, lastWrite, lastError, targetRpm, driveProfile,
         setup, radius: simulation.radius, angleRad: simulation.angle,
         telemetry: simulation.telemetry(), positions: Array.from(simulation.positions),
       })
     }
-    if (req.method === 'POST' && (req.url === '/api/model/target' || req.url === '/api/model/setup')) {
+    if (req.method === 'POST' && (req.url === '/api/model/target' || req.url === '/api/model/setup' || req.url === '/api/model/drive-profile')) {
       let body = ''
       for await (const chunk of req) {
         body += chunk
@@ -92,6 +93,10 @@ const server = http.createServer(async (req, res) => {
         const value = Number(data.targetRpm)
         if (!Number.isFinite(value) || value < 1 || value > 30) throw new Error('Скорость: от 1 до 30 об/мин')
         targetRpm = value
+      } else if (req.url === '/api/model/drive-profile') {
+        const invalid = validateDriveProfile(data.profile)
+        if (invalid) throw new Error(invalid)
+        driveProfile = { startSeconds: data.profile.startSeconds, stopSeconds: data.profile.stopSeconds }
       } else {
         const invalid = validateSetup(data.setup)
         if (invalid) throw new Error(invalid)

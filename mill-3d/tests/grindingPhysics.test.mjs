@@ -141,7 +141,9 @@ test('charge settles, is lifted and cascades, stays contained and settles after 
 
     // Exercise the top of the UI speed range and then a full deceleration.
     const at30 = run(state, 6, true, 30, () => {})
-    const stopped = run(state, 15, false, 30, () => {})
+    run(state, 10, false, 30, () => {})
+    assert.ok(state.rpm > 0, 'default braking is gradual')
+    const stopped = run(state, 30, false, 30, () => {})
     assert.equal(state.rpm, 0)
     assert.ok(stopped.meanSpeed < 0.04, 'charge dissipates energy and rests after Stop')
     t.diagnostic(JSON.stringify({ resting, at12, at24, at30, highestObserved, stopped }))
@@ -160,4 +162,47 @@ test('fixed stepping gives the same charge state at 30 and 60 display frames per
     assert.ok(a.interpolation >= 0 && a.interpolation < 1)
     assert.ok(b.interpolation >= 0 && b.interpolation < 1)
   } finally { a.dispose(); b.dispose() }
+})
+
+test('drive profiles change startup and braking without resetting the charge', async () => {
+  const fast = await createGrindingSimulation({ ...DEFAULT_SETUP, count: 100 })
+  const slow = await createGrindingSimulation({ ...DEFAULT_SETUP, count: 100 })
+  const fastProfile = { startSeconds: 4, stopSeconds: 3 }
+  const slowProfile = { startSeconds: 12, stopSeconds: 25 }
+  const step = (state, seconds, running, profile) => {
+    for (let i = 0; i < seconds * 60; i++) state.advance(1 / 60, running, 12, profile)
+  }
+  try {
+    step(fast, 4, true, fastProfile)
+    step(slow, 4, true, slowProfile)
+    assert.ok(fast.rpm > slow.rpm + 3, `start: fast=${fast.rpm}, slow=${slow.rpm}`)
+    step(fast, 16, true, fastProfile)
+    step(slow, 16, true, slowProfile)
+    assert.ok(Math.abs(fast.rpm - slow.rpm) < 1, 'both drives reach the same target before stopping')
+    step(fast, 4, false, fastProfile)
+    step(slow, 4, false, slowProfile)
+    assert.ok(fast.telemetry().brakeHeld, `fast stop: ${fast.rpm} rpm`)
+    assert.ok(!slow.telemetry().brakeHeld && slow.rpm > fast.rpm + 1, `slow stop: ${slow.rpm} rpm`)
+    let stopSeconds = 4
+    while (!slow.telemetry().brakeHeld && stopSeconds < 40) {
+      step(slow, 1, false, slowProfile)
+      stopSeconds++
+    }
+    assert.ok(slow.telemetry().brakeHeld && slow.rpm === 0, 'slow stop eventually locks the drum')
+    assert.ok(stopSeconds >= 15 && stopSeconds <= 35, `25-second profile stopped in ${stopSeconds}s`)
+    assert.equal(slow.balls.length, 100)
+  } finally { fast.dispose(); slow.dispose() }
+})
+
+test('a moving PLC state follows the stopping profile after initialization', async () => {
+  const state = await createGrindingSimulation({ ...DEFAULT_SETUP, count: 0 })
+  const profile = { startSeconds: 10, stopSeconds: 25 }
+  try {
+    state.initializeMotion(12, 45)
+    for (let i = 0; i < 6 * 60; i++) state.advance(1 / 60, false, 12, profile)
+    assert.ok(!state.telemetry().brakeHeld && state.rpm > 6, `speed after 6 seconds: ${state.rpm}`)
+    for (let i = 0; i < 35 * 60; i++) state.advance(1 / 60, false, 12, profile)
+    assert.equal(state.rpm, 0)
+    assert.ok(state.telemetry().brakeHeld)
+  } finally { state.dispose() }
 })

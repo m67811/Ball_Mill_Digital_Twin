@@ -1,4 +1,4 @@
-import type { MillSetup, MillTelemetry } from './millPhysicsConfig'
+import type { DriveProfile, MillSetup, MillTelemetry } from './millPhysicsConfig'
 
 export type RemoteModelState = {
   ready: boolean
@@ -6,6 +6,7 @@ export type RemoteModelState = {
   lastWrite: number | null
   lastError: string | null
   targetRpm: number
+  driveProfile: DriveProfile
   setup: MillSetup
   radius: number
   angleRad: number

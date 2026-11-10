@@ -34,7 +34,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .connection-chip.connected { color: #9ee1c4; border-color: #477c67; }
 .connection-chip.connected i, .plc-indicator.online { background: #67d99b; box-shadow: 0 0 8px #67d99b88; }
 .plc-indicator.unavailable { background: #e58a6d; }
-.panel-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 0 12px; border-bottom: 1px solid #354d49; }
+.panel-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 0 12px; border-bottom: 1px solid #354d49; }
 .panel-tabs button { min-width: 0; padding: 10px 4px 11px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #9bb3ac; font-size: 11px; font-weight: 600; }
 .panel-tabs button[aria-pressed="true"] { border-bottom-color: #79d2b5; color: #d6f5e8; }
 .panel-tabs button:hover { color: #e0f7eb; }
@@ -86,6 +86,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .view-switches button[aria-pressed="true"] { border-color: #67b99c; background: #23483e; color: #e1f6eb; }
 .view-switches button[aria-pressed="true"]::after { content: 'Вкл'; color: #9de0be; }
 .parts-list { margin-top: 16px; padding: 12px; border: 1px solid #3b5b52; border-radius: 8px; background: #1a3232; }
+.parts-list-content { max-height: min(240px, max(48px, calc(100dvh - 460px))); overflow-y: auto; overscroll-behavior: contain; padding-right: 5px; scrollbar-width: thin; scrollbar-color: #52756c transparent; }
 .parts-list ol { list-style: none; margin: 12px 0 0; padding: 0; }
 .parts-list li { display: flex; gap: 10px; padding: 5px 0; font-size: 11px; line-height: 1.4; }
 .parts-list li span { flex: 0 0 30px; color: #d6b47c; }
@@ -131,6 +132,8 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
   .panel-top { padding: 12px 14px 10px; }
   .panel-top h2 { font-size: 15px; }
   .panel-content { padding: 12px 14px; }
+  .view-switches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .parts-list-content { max-height: max(48px, min(160px, calc(57dvh - 405px))); }
   .scene-controls { right: 12px; bottom: 12px; left: 12px; width: auto; max-height: 43dvh; gap: 9px; padding: 11px 13px; }
   .control-heading { padding-bottom: 7px; }
   .rpm-reading strong { font-size: 20px; }
