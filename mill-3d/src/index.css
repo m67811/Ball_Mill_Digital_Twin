@@ -65,28 +65,52 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .model-status { margin: 12px 0 0; padding: 9px 10px; border: 1px solid #416958; border-radius: 7px; color: #a8e4c8; font-size: 11px; line-height: 1.4; }
 .model-status.problem { border-color: #8b6652; color: #ffc19f; }
 
-.signal-map { margin-bottom: 16px; border: 1px solid #41615a; border-radius: 9px; background: #142b2c; overflow: hidden; }
-.signal-map > summary, .signal-group > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; cursor: pointer; list-style: none; }
-.signal-map > summary::-webkit-details-marker, .signal-group > summary::-webkit-details-marker { display: none; }
-.signal-map > summary { padding: 12px; color: #dff4eb; }
-.signal-map > summary > span:first-child, .signal-group > summary > span { display: grid; gap: 3px; min-width: 0; }
-.signal-map > summary strong, .signal-group > summary strong { font-size: 12px; }
-.signal-map > summary small, .signal-group > summary small { color: #91aaa2; font-size: 10px; font-weight: 400; }
-.signal-map > summary > span:last-child { color: #8bd8b9; font-size: 16px; transition: transform .15s; }
-.signal-map[open] > summary > span:last-child { transform: rotate(90deg); }
-.signal-intro, .signal-footnote { margin: 0; padding: 0 12px 10px; color: #9bb4ab; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
-.signal-group { margin: 0 8px 8px; border: 1px solid #34544d; border-radius: 7px; overflow: hidden; }
-.signal-group > summary { padding: 10px; background: #1b3936; }
-.signal-group > summary em { flex-shrink: 0; color: #a5dabe; font-size: 10px; font-style: normal; text-align: right; }
+.signal-open { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 16px; padding: 12px; border: 1px solid #41615a; border-radius: 9px; background: #183632; color: #dff4eb; text-align: left; }
+.signal-open:hover { background: #21483f; }
+.signal-open > span:first-child, .signal-group > header > span { display: grid; gap: 4px; min-width: 0; }
+.signal-open strong, .signal-group > header strong { font-size: 12px; }
+.signal-open small, .signal-group > header small { color: #91aaa2; font-size: 10px; font-weight: 400; }
+.signal-open > span:last-child { color: #8bd8b9; font-size: 18px; }
+.signal-overlay { position: fixed; z-index: 200; inset: 0; display: grid; place-items: center; padding: 20px; background: #081215c9; backdrop-filter: blur(5px); }
+.signal-dialog { display: flex; flex-direction: column; width: min(940px, 100%); max-height: min(860px, calc(100dvh - 40px)); min-height: 0; overflow: hidden; border: 1px solid #4c7367; border-radius: 14px; background: #102326; color: #dcece5; box-shadow: 0 24px 70px #000a; }
+.signal-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 22px 26px 16px; }
+.signal-eyebrow { color: #80c4b8; font-size: 10px; font-weight: 700; letter-spacing: .11em; }
+.signal-dialog-head h2 { margin: 5px 0; color: #f2f8f4; font-size: 22px; }
+.signal-dialog-head p { margin: 0; color: #9db7ae; font-size: 12px; }
+.signal-close { width: 36px; height: 36px; flex: 0 0 36px; border: 1px solid #45675e; border-radius: 8px; background: #1c3d37; color: #e2f2ea; font-size: 22px; line-height: 1; }
+.signal-toolbar { display: grid; gap: 12px; padding: 0 26px 16px; border-bottom: 1px solid #345149; }
+.signal-search { display: grid; gap: 6px; color: #a9c1b7; font-size: 11px; }
+.signal-search input { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid #52766a; border-radius: 8px; background: #1a3735; color: #f1f7f4; }
+.signal-search input::placeholder { color: #87a79d; }
+.signal-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.signal-filters button { padding: 7px 10px; border: 1px solid #385b50; border-radius: 6px; background: #17332f; color: #a9c5b9; font-size: 11px; }
+.signal-filters button[aria-pressed="true"] { border-color: #73cda7; background: #285447; color: #e0f9ea; }
+.signal-dialog-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 18px 26px 24px; scrollbar-width: thin; scrollbar-color: #52756c transparent; }
+.signal-map-content { display: grid; gap: 12px; }
+.signal-footnote { margin: 0; color: #9bb4ab; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.signal-group { border: 1px solid #34544d; border-radius: 8px; overflow: hidden; }
+.signal-group > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 11px 14px; background: #1b3936; }
+.signal-group > header em { flex-shrink: 0; color: #a5dabe; font-size: 11px; font-style: normal; text-align: right; }
 .signal-rows { display: grid; }
-.signal-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 9px 10px; border-top: 1px solid #2d4944; }
+.signal-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; border-top: 1px solid #2d4944; }
 .signal-name, .signal-reading { display: grid; gap: 3px; min-width: 0; }
 .signal-name strong { color: #dbece5; font-size: 11px; font-weight: 600; overflow-wrap: anywhere; }
 .signal-name span { color: #8fa9a0; font-size: 10px; line-height: 1.35; overflow-wrap: anywhere; }
 .signal-reading { text-align: right; justify-items: end; }
 .signal-reading b { color: #f1deba; font-size: 11px; font-weight: 650; white-space: nowrap; }
 .signal-reading code { color: #91b3a8; font-size: 9px; white-space: nowrap; }
-.signal-footnote { padding: 0 12px 10px; }
+.signal-empty { display: none; margin: 20px 0; color: #a9c1b7; font-size: 12px; text-align: center; }
+.signal-map-content:not(:has(.signal-group)) + .signal-empty { display: block; }
+
+@media (max-width: 600px) {
+  .signal-overlay { padding: 8px; }
+  .signal-dialog { max-height: calc(100dvh - 16px); }
+  .signal-dialog-head { padding: 16px 16px 12px; }
+  .signal-dialog-head h2 { font-size: 19px; }
+  .signal-toolbar { padding: 0 16px 12px; }
+  .signal-dialog-body { padding: 12px 16px 18px; }
+  .signal-row { padding: 9px 10px; gap: 6px; }
+}
 
 .settings-range, .settings-field { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; margin: 13px 0 7px; }
 .settings-range strong { flex-shrink: 0; color: #a6e8d0; font-variant-numeric: tabular-nums; }

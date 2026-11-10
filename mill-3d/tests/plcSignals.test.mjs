@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, watch: { ignored: ['**/*'] } }, appType: 'custom' })
-const { PlcSignals } = await vite.ssrLoadModule('/src/PlcSignals.tsx')
+const { PlcSignalsContent } = await vite.ssrLoadModule('/src/PlcSignals.tsx')
 test.after(async () => { await vite.close() })
 
 const extendedValues = { motorCurrentA: 987.6, motorElectricalKw: 56, motorPowerKw: 51, motorTempC: 42,
@@ -15,7 +15,7 @@ const status = { connected: true, values: { bearingTempC: 25, motorReady: true, 
   millSpeedRpm: 12, millAngleDeg: 30, motorStart: true },
   extended: { enabled: true, fresh: true, error: null, values: extendedValues },
   control: { enabled: true, valid: true, pumpOn: true, speedEnabled: false, targetRpm: 17 } }
-const html = value => renderToStaticMarkup(React.createElement(PlcSignals, { status: value }))
+const html = (value, options = {}) => renderToStaticMarkup(React.createElement(PlcSignalsContent, { status: value, ...options }))
 
 test('signal map shows actual PLC values and the last successful extended write', () => {
   const text = html(status)
@@ -27,6 +27,25 @@ test('signal map shows actual PLC values and the last successful extended write'
   assert.match(text, /54.321/)
   assert.match(text, /17 об\/мин/)
   assert.match(text, /последняя успешная запись моста/)
+})
+
+test('search and direction filters narrow the actual signal rows', () => {
+  const searched = html(status, { query: 'db100.dbx4.1' })
+  assert.match(searched, /StartCmd/)
+  assert.doesNotMatch(searched, /StopCmd/)
+  assert.doesNotMatch(searched, /DB102\.DBD4/)
+  const toPlc = html(status, { filter: 'to-plc' })
+  assert.match(toPlc, /MotorCurrentA/)
+  assert.match(toPlc, /StartCmd/)
+  assert.doesNotMatch(toPlc, /MotorStart/)
+  assert.doesNotMatch(toPlc, /PumpCommand/)
+  const fromPlc = html(status, { filter: 'from-plc' })
+  assert.match(fromPlc, /MotorStart/)
+  assert.match(fromPlc, /PumpCommand/)
+  assert.doesNotMatch(fromPlc, /MotorCurrentA/)
+  const db102 = html(status, { filter: 'db102' })
+  assert.match(db102, /MotorCurrentA/)
+  assert.doesNotMatch(db102, /DB100\.DBX4\.1/)
 })
 
 test('disconnected, disabled or failed optional blocks never show old values', () => {
