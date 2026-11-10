@@ -24,6 +24,13 @@ HTTP_PORT = 8765
 POLL_SECONDS = 0.25
 ALLOWED_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"}
 MODEL_TOKEN = secrets.token_urlsafe(32)
+# Optional telemetry DB, deliberately disabled until the matching TIA DB is installed.
+EXTENDED_DB = 102 if os.environ.get("MILL_EXTENDED_DB") == "102" else None
+CONTROL_DB = 103 if os.environ.get("MILL_PLC_COMMAND_DB") == "103" else None
+EXTENDED_MAGIC = 0x4D494C4C  # ASCII MILL, DINT at DB102.DBD0
+CONTROL_MAGIC = 0x4D434D44  # ASCII MCMD
+EXTENDED_FIELDS = ("motorCurrentA", "motorElectricalKw", "motorPowerKw", "motorTempC",
+                   "gearboxTempC", "vibrationMmS", "mediaMassKg", "solidPercent", "runningSeconds")
 
 
 class PlcBridge:
@@ -33,7 +40,12 @@ class PlcBridge:
         self.config: dict[str, Any] | None = None
         self.values: dict[str, Any] | None = None
         self.last_update: float | None = None
+        self.connection_id = 0
         self.error: str | None = None
+        self.extended_error: str | None = None
+        self.extended_updated: float | None = None
+        self.extended_sequence = 0
+        self.control: dict[str, Any] = {"enabled": CONTROL_DB is not None, "valid": False, "error": None}
         self.pulses: dict[int, float] = {}
         self.owns_ready = False
         self.thread = threading.Thread(target=self._poll_loop, daemon=True)
@@ -46,6 +58,20 @@ class PlcBridge:
         temperature, speed, angle = struct.unpack(">f", db100[0:4])[0], struct.unpack(">f", db100[6:10])[0], struct.unpack(">f", db100[10:14])[0]
         if not all(math.isfinite(value) for value in (temperature, speed, angle)):
             raise ValueError("DB100 содержит некорректное значение REAL (NaN или бесконечность).")
+        if CONTROL_DB is not None:
+            try:
+                data = self.client.db_read(CONTROL_DB, 0, 12)
+                if bytes(data[:4]) != struct.pack(">I", CONTROL_MAGIC):
+                    raise ValueError("Неверная сигнатура DB103.")
+                target = struct.unpack(">f", data[8:12])[0]
+                speed_enabled = bool(data[4] & 2)
+                if speed_enabled and (not math.isfinite(target) or not 1 <= target <= 30):
+                    raise ValueError("Задание скорости DB103 должно быть от 1 до 30 об/мин.")
+                self.control = {"enabled": True, "valid": True, "error": None,
+                                "pumpOn": bool(data[4] & 1), "speedEnabled": speed_enabled,
+                                "targetRpm": target if speed_enabled else None}
+            except Exception as exc:
+                self.control = {"enabled": True, "valid": False, "error": str(exc)}
         return {
             "bearingTempC": temperature,
             "motorReady": bool(db100[4] & 0b00000001),
@@ -75,20 +101,34 @@ class PlcBridge:
                         pass
                     self.client = None
                     self.config = None
+                    # Never apply pulse bookkeeping from a lost PLC to a later one.
+                    self.pulses.clear()
+                    self.owns_ready = False
+                    self.control = {"enabled": CONTROL_DB is not None, "valid": False, "error": None}
+                    self.extended_updated = None
 
     def status(self) -> dict[str, Any]:
         with self.lock:
             return {
                 "connected": self.client is not None,
+                "connectionId": self.connection_id,
                 "config": self.config,
                 "values": self.values,
                 "updatedAt": self.last_update,
                 "error": self.error,
+                "extended": {"enabled": EXTENDED_DB is not None, "updatedAt": self.extended_updated,
+                             "fresh": self.extended_updated is not None and time.time() - self.extended_updated < 3,
+                             "error": self.extended_error},
+                "control": self.control,
             }
 
     def connect(self, host: str, rack: int, slot: int, port: int) -> dict[str, Any]:
         with self.lock:
+            if self.client is not None:
+                raise RuntimeError("Сначала отключите текущее соединение с ПЛК.")
             self._disconnect_locked()
+            self.pulses.clear()
+            self.owns_ready = False
             client = snap7.client.Client()
             try:
                 client.connect(host, rack, slot, port)
@@ -100,6 +140,7 @@ class PlcBridge:
                     pass
                 raise
             self.client = client
+            self.connection_id += 1
             self.config = {"host": host, "rack": rack, "slot": slot, "port": port}
             self.values = values
             self.last_update = time.time()
@@ -177,14 +218,38 @@ class PlcBridge:
                 self._write_input_bit_locked(bit, False)
                 del self.pulses[bit]
 
-    def write_model_telemetry(self, speed: float, angle: float) -> dict[str, Any]:
+    def write_model_telemetry(self, speed: float, angle: float, extended: Any = None,
+                              expected_connection_id: int | None = None) -> dict[str, Any]:
         if not math.isfinite(speed) or not math.isfinite(angle) or not 0 <= speed <= 35:
             raise ValueError("Скорость должна быть числом от 0 до 35 об/мин, угол — конечным числом.")
         with self.lock:
             if self.client is None:
                 raise RuntimeError("Сначала подключитесь к ПЛК.")
+            if expected_connection_id is not None and expected_connection_id != self.connection_id:
+                raise RuntimeError("Соединение с ПЛК изменилось; устаревшая телеметрия отклонена.")
             normalized_angle = angle % 360.0
             self.client.db_write(100, 6, bytearray(struct.pack(">ff", speed, normalized_angle)))
+            if EXTENDED_DB is not None:
+                try:
+                    if not isinstance(extended, dict):
+                        raise ValueError("Фоновая модель не передала расширенные данные; перезапустите мост.")
+                    values = [float(extended[field]) for field in EXTENDED_FIELDS]
+                    oil = [float(extended[field]) for field in ("oilPressureBar", "oilTempC")]
+                    states = [extended[field] for field in ("lubricationPumpOn", "lubricationReady")]
+                    if not all(isinstance(state, bool) for state in states):
+                        raise ValueError("Некорректные состояния системы смазки.")
+                    if not all(math.isfinite(value) and abs(value) <= 1_000_000 for value in values + oil):
+                        raise ValueError("Расширенная телеметрия содержит некорректные значения.")
+                    signature = bytes(self.client.db_read(EXTENDED_DB, 0, 4))
+                    if signature != struct.pack(">I", EXTENDED_MAGIC):
+                        raise ValueError("Неверная сигнатура DB102: запись отключена; проверьте структуру и начальное значение SchemaId.")
+                    sequence = (self.extended_sequence + 1) % 2_147_483_648
+                    self.client.db_write(EXTENDED_DB, 4, bytearray(struct.pack(">9fI2f2i", *values, sequence, *oil, *states)))
+                    self.extended_sequence = sequence
+                    self.extended_updated = time.time()
+                    self.extended_error = None
+                except Exception as exc:
+                    self.extended_error = str(exc)
             if self.values is not None:
                 self.values["millSpeedRpm"] = speed
                 self.values["millAngleDeg"] = normalized_angle
@@ -198,6 +263,9 @@ class PlcBridge:
             finally:
                 self.client = None
         self.config = None
+        self.extended_updated = None
+        self.extended_error = None
+        self.control = {"enabled": CONTROL_DB is not None, "valid": False, "error": None}
 
 
 bridge = PlcBridge()
@@ -300,7 +368,11 @@ class Handler(BaseHTTPRequestHandler):
                 if not hmac.compare_digest(self.headers.get("X-Mill-Token", ""), MODEL_TOKEN):
                     self._send(403, {"error": "Запись телеметрии доступна только фоновой модели."})
                     return
-                self._send(200, bridge.write_model_telemetry(float(body["speedRpm"]), float(body["angleDeg"])))
+                connection_id = body.get("connectionId")
+                if type(connection_id) is not int:
+                    raise ValueError("Отсутствует идентификатор соединения модели с ПЛК.")
+                self._send(200, bridge.write_model_telemetry(float(body["speedRpm"]), float(body["angleDeg"]),
+                                                            body.get("extended"), connection_id))
             else:
                 self._send(404, {"error": "Маршрут не найден."})
         except (ValueError, TypeError, json.JSONDecodeError) as exc:

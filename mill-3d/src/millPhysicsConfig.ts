@@ -60,6 +60,9 @@ export const DRIVE = {
   maxSolidFraction: 0.30,
 } as const
 
+// Illustrative three-phase motor parameters; they are not nameplate values.
+export const MOTOR = { voltageV: 400, powerFactor: 0.85, efficiency: 0.92, idleCurrentA: 15, ambientC: 25 } as const
+
 export type MillTelemetry = {
   rpm: number
   angleDeg: number
@@ -69,6 +72,16 @@ export type MillTelemetry = {
   tangentialForceN: number
   motorTorqueNm: number
   motorPowerKw: number
+  motorElectricalKw: number
+  motorCurrentA: number
+  motorTempC: number
+  gearboxTempC: number
+  vibrationMmS: number
+  runningSeconds: number
+  oilPressureBar: number
+  oilTempC: number
+  lubricationPumpOn: boolean
+  lubricationReady: boolean
   brakePowerKw: number
   leftBearingN: number
   rightBearingN: number

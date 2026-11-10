@@ -5,7 +5,7 @@ export type TelemetrySample = { timeMs: number; values: MillTelemetry }
 export const HISTORY_MS = 150_000
 export const SAMPLE_INTERVAL_MS = 200
 export const HISTORY_GAP_MS = 2_500
-const chartFields = ['rpm', 'commandRpm', 'motorPowerKw', 'motorTorqueNm', 'brakePowerKw', 'torqueNm', 'tangentialForceN', 'loadTorqueNm'] as const
+const chartFields = ['rpm', 'commandRpm', 'motorPowerKw', 'motorElectricalKw', 'motorCurrentA', 'motorTempC', 'gearboxTempC', 'vibrationMmS', 'oilPressureBar', 'oilTempC', 'motorTorqueNm', 'brakePowerKw', 'torqueNm', 'tangentialForceN', 'loadTorqueNm'] as const
 
 // Samples use the browser's monotonic clock and are kept even while charts are hidden.
 export function appendTelemetry(history: TelemetrySample[], timeMs: number, values: MillTelemetry): TelemetrySample[] {

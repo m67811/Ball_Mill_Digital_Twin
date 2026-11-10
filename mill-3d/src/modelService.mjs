@@ -2,7 +2,7 @@
 import http from 'node:http'
 import { performance } from 'node:perf_hooks'
 import { createGrindingSimulation } from './grindingPhysics.ts'
-import { DEFAULT_DRIVE_PROFILE, DEFAULT_SETUP, validateDriveProfile, validateSetup } from './millPhysicsConfig.ts'
+import { DEFAULT_DRIVE_PROFILE, DEFAULT_SETUP, setupSummary, validateDriveProfile, validateSetup } from './millPhysicsConfig.ts'
 
 const api = process.env.MILL_PLC_API || 'http://127.0.0.1:8765/api/plc'
 const port = Number(process.env.MILL_MODEL_PORT || 8766)
@@ -12,8 +12,11 @@ let simulation = await createGrindingSimulation(DEFAULT_SETUP)
 let setup = { ...DEFAULT_SETUP }
 let targetRpm = 12
 let driveProfile = { ...DEFAULT_DRIVE_PROFILE }
+let pumpOn = false
+let plcControl = { enabled: false, valid: false }
 let motorOn = false
 let seeded = false
+let connectionId = null
 let connected = false
 let lastWrite = null
 let lastError = null
@@ -24,7 +27,7 @@ const modelTimer = setInterval(() => {
   const now = performance.now()
   const elapsed = Math.max(0, (now - lastTick) / 1000)
   lastTick = now
-  if (!changingSetup) simulation.advance(elapsed, motorOn && connected, targetRpm, driveProfile)
+  if (!changingSetup) simulation.advance(elapsed, motorOn && connected, targetRpm, driveProfile, pumpOn)
 }, 25)
 
 let exchanging = false
@@ -37,15 +40,41 @@ const exchangeTimer = setInterval(async () => {
     const status = await response.json()
     connected = Boolean(status.connected && status.values)
     motorOn = connected && Boolean(status.values.motorStart)
+    plcControl = status.control || { enabled: false, valid: false }
+    if (plcControl.enabled) {
+      pumpOn = connected && plcControl.valid && Boolean(plcControl.pumpOn)
+      if (connected && plcControl.valid && plcControl.speedEnabled) targetRpm = plcControl.targetRpm
+    }
     if (!connected) { lastError = 'ПЛК не подключён'; return }
+    if (seeded && status.connectionId != null && connectionId !== status.connectionId) {
+      // A new PLC connection must not inherit the previous CPU's physical state.
+      changingSetup = true
+      try {
+        const previous = simulation
+        simulation = await createGrindingSimulation(setup)
+        previous.dispose()
+        seeded = false
+      } finally { changingSetup = false; lastTick = performance.now() }
+    }
     if (!seeded) {
-      simulation.initializeMotion(Math.max(0, status.values.millSpeedRpm), status.values.millAngleDeg)
+      const speed = status.values.millSpeedRpm, angle = status.values.millAngleDeg
+      if (!Number.isFinite(speed) || speed < 0 || speed > 35 || !Number.isFinite(angle)) {
+        throw new Error('Некорректные начальные скорость или угол DB100: проверьте значения ПЛК.')
+      }
+      simulation.initializeMotion(speed, angle)
       seeded = true
+      connectionId = status.connectionId ?? null
     }
     const value = simulation.telemetry()
     const written = await fetch(`${api}/telemetry`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Mill-Token': process.env.MILL_MODEL_TOKEN || '' },
-      body: JSON.stringify({ speedRpm: Math.max(0, value.rpm), angleDeg: value.angleDeg }),
+      body: JSON.stringify({ connectionId: status.connectionId, speedRpm: Math.max(0, value.rpm), angleDeg: value.angleDeg,
+        extended: { motorCurrentA: value.motorCurrentA, motorElectricalKw: value.motorElectricalKw,
+          motorPowerKw: value.motorPowerKw, motorTempC: value.motorTempC, gearboxTempC: value.gearboxTempC,
+          vibrationMmS: value.vibrationMmS, mediaMassKg: setupSummary(setup).mediaMassKg,
+          solidPercent: setupSummary(setup).solidPercent, runningSeconds: value.runningSeconds,
+          oilPressureBar: value.oilPressureBar, oilTempC: value.oilTempC,
+          lubricationPumpOn: value.lubricationPumpOn, lubricationReady: value.lubricationReady } }),
       signal: AbortSignal.timeout(1500),
     })
     if (!written.ok) throw new Error(`Запись DB100: HTTP ${written.status}`)
@@ -54,6 +83,7 @@ const exchangeTimer = setInterval(async () => {
   } catch (error) {
     connected = false
     motorOn = false
+    if (plcControl.enabled) pumpOn = false
     lastError = error instanceof Error ? error.message : String(error)
   } finally { exchanging = false }
 }, 200)
@@ -77,19 +107,24 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'OPTIONS') return reply(req, res, 200, {})
     if (req.method === 'GET' && req.url === '/api/model/state') {
       return reply(req, res, 200, {
-        ready: seeded && !changingSetup, connected, lastWrite, lastError, targetRpm, driveProfile,
+        ready: seeded && !changingSetup, connected, lastWrite, lastError, targetRpm, driveProfile, plcControl,
         setup, radius: simulation.radius, angleRad: simulation.angle,
         telemetry: simulation.telemetry(), positions: Array.from(simulation.positions),
       })
     }
-    if (req.method === 'POST' && (req.url === '/api/model/target' || req.url === '/api/model/setup' || req.url === '/api/model/drive-profile')) {
+    if (req.method === 'POST' && (req.url === '/api/model/target' || req.url === '/api/model/setup' || req.url === '/api/model/drive-profile' || req.url === '/api/model/pump')) {
       let body = ''
       for await (const chunk of req) {
         body += chunk
         if (body.length > 4096) throw new Error('Слишком большой запрос')
       }
       const data = JSON.parse(body)
-      if (req.url === '/api/model/target') {
+      if (req.url === '/api/model/pump') {
+        if (plcControl.enabled) throw new Error('Насосом управляет DB103; измените команду в ПЛК.')
+        if (typeof data.pumpOn !== 'boolean') throw new Error('Ожидается логическое состояние насоса.')
+        pumpOn = data.pumpOn
+      } else if (req.url === '/api/model/target') {
+        if (plcControl.enabled && plcControl.valid && plcControl.speedEnabled) throw new Error('Скорость задаётся через DB103.')
         const value = Number(data.targetRpm)
         if (!Number.isFinite(value) || value < 1 || value > 30) throw new Error('Скорость: от 1 до 30 об/мин')
         targetRpm = value

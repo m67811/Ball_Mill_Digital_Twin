@@ -1,0 +1,23 @@
+DATA_BLOCK "MillTelemetry"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 0.1
+NON_RETAIN
+VAR
+    SchemaId : DInt := 1296649292;
+    MotorCurrentA : Real;
+    MotorElectricalKw : Real;
+    MotorShaftKw : Real;
+    MotorTempC : Real;
+    GearboxTempC : Real;
+    VibrationMmS : Real;
+    MediaMassKg : Real;
+    SolidPercent : Real;
+    RunningSeconds : Real;
+    UpdateCounter : DInt;
+    OilPressureBar : Real;
+    OilTempC : Real;
+    PumpOn : DInt;
+    LubricationReady : DInt;
+END_VAR
+BEGIN
+END_DATA_BLOCK

@@ -8,6 +8,7 @@ import type { DriveProfile, MillSetup, MillTelemetry, PhysicsStatus } from './mi
 import { MillSettings } from './MillSettings'
 import { DriveSettings } from './DriveSettings'
 import { MassDriveSettings } from './MassDriveSettings'
+import { MonitorPanel } from './MonitorPanel'
 import { PlcConnection } from './PlcConnection'
 import type { RemoteModelState } from './modelRemote'
 import { ChartTrigger, TelemetryChart } from './TelemetryCharts'
@@ -26,6 +27,8 @@ const MODEL_API = 'http://127.0.0.1:8766/api/model'
 
 export default function App() {
   const [localRunning, setLocalRunning] = useState(false)
+  const [localPumpOn, setLocalPumpOn] = useState(false)
+  const [pumpBusy, setPumpBusy] = useState(false)
   const [localStopPending, setLocalStopPending] = useState(false)
   const [plcStatus, setPlcStatus] = useState<PlcStatus | null>(null)
   const [commandMessage, setCommandMessage] = useState<string | null>(null)
@@ -60,7 +63,7 @@ export default function App() {
   const [physicsStatus, setPhysicsStatus] = useState<PhysicsStatus>('loading')
   const [remoteModel, setRemoteModel] = useState<RemoteModelState | null>(null)
   const [modelError, setModelError] = useState<string | null>(null)
-  const [activePanel, setActivePanel] = useState<'plc' | 'load' | 'drive' | 'view'>('plc')
+  const [activePanel, setActivePanel] = useState<'plc' | 'load' | 'drive' | 'monitor' | 'view'>('plc')
   const [panelOpen, setPanelOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 700)
   const brakeHeld = plcMode ? Boolean(remoteModel?.telemetry.brakeHeld) : Boolean(telemetry?.brakeHeld && !localStopPending)
   const historyKey = `${plcMode ? 'plc' : 'local'}:${JSON.stringify(setup)}`
@@ -118,6 +121,7 @@ export default function App() {
         if (!response.ok) throw new Error('Фоновая модель недоступна')
         const value = await response.json() as RemoteModelState
         if (validateDriveProfile(value.driveProfile)) throw new Error('Перезапустите мост Snap7 для обновления фоновой модели.')
+        if (!Number.isFinite(value.telemetry?.motorCurrentA) || !Number.isFinite(value.telemetry?.oilPressureBar)) throw new Error('Перезапустите мост Snap7 для обновления фоновой модели.')
         if (active) {
           if (value.ready && value.connected && value.lastWrite && Date.now() - value.lastWrite < 2500) {
             recordTelemetry(value.telemetry, 'plc', value.setup)
@@ -203,6 +207,20 @@ export default function App() {
     setDriveProfile({ ...next })
   }
 
+  async function togglePump() {
+    if (!plcMode) { setLocalPumpOn(value => !value); return }
+    setPumpBusy(true)
+    try {
+      const response = await fetch(`${MODEL_API}/pump`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pumpOn: !remoteModel?.telemetry.lubricationPumpOn }),
+      })
+      const result = await response.json() as { error?: string }
+      if (!response.ok) throw new Error(result.error || 'Не удалось изменить состояние насоса модели.')
+    } catch (error) { setCommandMessage(error instanceof Error ? error.message : 'Ошибка управления насосом.') }
+    finally { setPumpBusy(false) }
+  }
+
   function publishTelemetry(next: MillTelemetry) {
     if (!plcMode) {
       recordTelemetry(next, 'local', setup)
@@ -246,7 +264,7 @@ export default function App() {
           <meshStandardMaterial color="#202c30" roughness={0.94} />
         </mesh>
         <gridHelper args={[28, 28, '#465c5e', '#2b3b3d']} />
-        <MillAssembly isRunning={isRunning} targetRpm={targetRpm} driveProfile={driveProfile}
+        <MillAssembly isRunning={isRunning} targetRpm={targetRpm} driveProfile={driveProfile} pumpOn={localPumpOn}
           cutaway={cutaway} labels={labels} setup={setup} telemetry={telemetry}
           onTelemetry={publishTelemetry} readouts={readouts} onPhysicsStatus={setPhysicsStatus}
           remote={remoteModel} remoteMode={plcMode} chartsEnabled={chartsEnabled} activeMetric={activeChart?.metric}
@@ -276,6 +294,7 @@ export default function App() {
           <button type="button" aria-pressed={activePanel === 'plc'} onClick={() => setActivePanel('plc')}>ПЛК</button>
           <button type="button" aria-pressed={activePanel === 'load'} onClick={() => setActivePanel('load')}>Загрузка</button>
           <button type="button" aria-pressed={activePanel === 'drive'} onClick={() => setActivePanel('drive')}>Привод</button>
+          <button type="button" aria-pressed={activePanel === 'monitor'} onClick={() => setActivePanel('monitor')}>Показания</button>
           <button type="button" aria-pressed={activePanel === 'view'} onClick={() => setActivePanel('view')}>Вид и узлы</button>
         </nav>
         <div className="panel-content">
@@ -299,6 +318,13 @@ export default function App() {
               onApply={next => void applyDriveProfile(next)} />
             <MassDriveSettings key={`${setup.emptyMillMassKg}:${setup.rotatingMassKg}:${setup.maxDrumTorqueNm}`}
               setup={setup} canApply={canApply} onApply={applySetup} />
+          </section>
+          <section aria-label="Показания модели" hidden={activePanel !== 'monitor'}>
+            <MonitorPanel telemetry={telemetry} setup={setup} available={sourceAvailable}
+              chartsEnabled={chartsEnabled} activeMetric={activeChart?.metric} onOpen={openChart} onClose={closeChart}
+              pumpOn={plcMode ? Boolean(remoteModel?.telemetry.lubricationPumpOn) : localPumpOn}
+              pumpBusy={pumpBusy} pumpPlc={plcMode && Boolean(remoteModel?.plcControl?.enabled)}
+              motorRunning={isRunning} onPump={() => void togglePump()} />
           </section>
           <section aria-label="Вид и конструкция" hidden={activePanel !== 'view'}>
             <div className="section-heading"><h3>Отображение модели</h3><p>Выберите, что показывать на сцене.</p></div>
@@ -341,6 +367,7 @@ export default function App() {
         <div className="speed-setting">
           <label htmlFor="target-rpm"><span>Скорость модели</span><strong>{targetRpm} об/мин</strong></label>
           <input id="target-rpm" type="range" min="1" max="30" step="1" value={targetRpm}
+            disabled={plcMode && Boolean(remoteModel?.plcControl?.enabled && remoteModel.plcControl.valid && remoteModel.plcControl.speedEnabled)}
             onChange={event => changeTargetRpm(Number(event.target.value))} />
         </div>
         <div className="control-buttons">

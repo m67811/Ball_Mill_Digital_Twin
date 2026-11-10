@@ -5,6 +5,8 @@ import { appendTelemetry, chartAreas, chartPath, HISTORY_MS, SAMPLE_INTERVAL_MS 
 const reading = {
   rpm: 12, commandRpm: 12, angleDeg: 0, torqueNm: 2000, loadTorqueNm: 1000,
   tangentialForceN: 500, motorTorqueNm: 100, motorPowerKw: 10, brakePowerKw: 0,
+  motorElectricalKw: 12, motorCurrentA: 25, motorTempC: 30, gearboxTempC: 29, vibrationMmS: 1, runningSeconds: 100,
+  oilPressureBar: 2, oilTempC: 30,
   leftBearingN: 1000, rightBearingN: 1000, inertiaKgM2: 2000, limited: false, brakeHeld: false,
 }
 

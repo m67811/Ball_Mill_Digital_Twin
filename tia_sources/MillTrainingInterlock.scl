@@ -1,0 +1,96 @@
+// TRAINING ONLY. Import and test in an isolated PLCSIM project before use.
+// This block does not write DB100/DB101/DB102/DB103 by itself.
+FUNCTION_BLOCK "MillTrainingInterlock"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR_INPUT
+    Enable : Bool;
+    StartRequest : Bool;
+    StopRequest : Bool;
+    ResetRequest : Bool;
+    EmergencyStop : Bool;
+    MotorReady : Bool;
+    SchemaValid : Bool;
+    UpdateCounter : DInt;
+    PumpOn : Bool;
+    OilPressureBar : Real;
+    MotorCurrentA : Real;
+    MotorTempC : Real;
+    GearboxTempC : Real;
+    VibrationMmS : Real;
+END_VAR
+VAR_OUTPUT
+    MotorRun : Bool;
+    CanStart : Bool;
+    DataFresh : Bool;
+    AlarmLatched : Bool;
+    AlarmCode : Int;
+END_VAR
+VAR
+    PreviousCounter : DInt;
+    SeenUpdate : Bool;
+    PreviousStart : Bool;
+    FreshnessTimer : TON_TIME;
+END_VAR
+VAR_TEMP
+    CounterChanged : Bool;
+    StartEdge : Bool;
+    ValuesValid : Bool;
+    LiveAlarm : Int;
+END_VAR
+BEGIN
+    // A changing counter is required after every instance startup or enable.
+    #CounterChanged := #UpdateCounter <> #PreviousCounter;
+    #PreviousCounter := #UpdateCounter;
+    #StartEdge := #StartRequest AND NOT #PreviousStart;
+    #PreviousStart := #StartRequest;
+    IF NOT #Enable OR NOT #SchemaValid THEN
+        #SeenUpdate := FALSE;
+    ELSIF #CounterChanged AND #SchemaValid THEN
+        #SeenUpdate := TRUE;
+    END_IF;
+    #FreshnessTimer(IN := #Enable AND #SchemaValid AND NOT #CounterChanged, PT := T#3s);
+    #DataFresh := #Enable AND #SchemaValid AND #SeenUpdate AND NOT #FreshnessTimer.Q;
+
+    // Bounds also reject invalid input values; limits are demonstration values.
+    #ValuesValid := (#OilPressureBar >= 0.0) AND (#OilPressureBar <= 10.0)
+        AND (#MotorCurrentA >= 0.0) AND (#MotorCurrentA <= 10000.0)
+        AND (#MotorTempC >= -50.0) AND (#MotorTempC <= 300.0)
+        AND (#GearboxTempC >= -50.0) AND (#GearboxTempC <= 300.0)
+        AND (#VibrationMmS >= 0.0) AND (#VibrationMmS <= 100.0);
+
+    #LiveAlarm := 0;
+    IF #EmergencyStop THEN
+        #LiveAlarm := 1;
+    ELSIF (#MotorRun OR (#AlarmLatched AND #AlarmCode = 2)) AND (NOT #DataFresh OR NOT #ValuesValid) THEN
+        #LiveAlarm := 2;
+    ELSIF (#MotorRun OR (#AlarmLatched AND #AlarmCode = 3)) AND (NOT #PumpOn OR #OilPressureBar < 1.5) THEN
+        #LiveAlarm := 3;
+    ELSIF #DataFresh AND #ValuesValid AND #MotorCurrentA >= 200.0 THEN
+        #LiveAlarm := 4;
+    ELSIF #DataFresh AND #ValuesValid AND #MotorTempC >= 80.0 THEN
+        #LiveAlarm := 5;
+    ELSIF #DataFresh AND #ValuesValid AND #GearboxTempC >= 70.0 THEN
+        #LiveAlarm := 6;
+    ELSIF #DataFresh AND #ValuesValid AND #VibrationMmS >= 4.0 THEN
+        #LiveAlarm := 7;
+    END_IF;
+    IF #LiveAlarm <> 0 THEN
+        IF NOT #AlarmLatched THEN
+            #AlarmCode := #LiveAlarm;
+        END_IF;
+        #AlarmLatched := TRUE;
+    ELSIF #ResetRequest AND NOT #StartRequest AND #DataFresh AND #ValuesValid THEN
+        #AlarmLatched := FALSE;
+        #AlarmCode := 0;
+    END_IF;
+
+    #CanStart := #Enable AND NOT #EmergencyStop AND NOT #AlarmLatched AND #DataFresh
+        AND #ValuesValid AND #MotorReady AND #PumpOn AND (#OilPressureBar >= 1.5);
+    // Stop and protection dominate start, and a held Start cannot restart the motor.
+    IF NOT #Enable OR #StopRequest OR #AlarmLatched OR NOT #MotorReady THEN
+        #MotorRun := FALSE;
+    ELSIF #StartEdge AND #CanStart THEN
+        #MotorRun := TRUE;
+    END_IF;
+END_FUNCTION_BLOCK

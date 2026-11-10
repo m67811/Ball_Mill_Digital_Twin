@@ -1,6 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import type { RigidBody } from '@dimforge/rapier3d-compat'
-import { DEFAULT_DRIVE_PROFILE, DEFAULT_SETUP, DRIVE, MEDIA, packingSites, setupSummary, validateSetup } from './millPhysicsConfig.ts'
+import { DEFAULT_DRIVE_PROFILE, DEFAULT_SETUP, DRIVE, MEDIA, MOTOR, packingSites, setupSummary, validateSetup } from './millPhysicsConfig.ts'
 import type { DriveProfile, MillSetup, MillTelemetry } from './millPhysicsConfig.ts'
 
 let initialization: Promise<void> | undefined
@@ -32,6 +32,14 @@ export class GrindingSimulation {
   private filteredLoad = 0
   private filteredPower = 0
   private filteredBrakePower = 0
+  private motorTempC: number = MOTOR.ambientC
+  private gearboxTempC: number = MOTOR.ambientC
+  private vibrationMmS = 0
+  private runningSeconds = 0
+  private motorEnergized = false
+  private oilPressureBar = 0
+  private oilTempC: number = MOTOR.ambientC
+  private lubricationPumpOn = false
   private limitedTime = 0
   private inertia = 0
   private leftBearing = 0
@@ -123,12 +131,21 @@ export class GrindingSimulation {
 
   telemetry(): MillTelemetry {
     const ratio = this.filteredPower >= 0 ? DRIVE.gearRatio * DRIVE.efficiency : DRIVE.gearRatio / DRIVE.efficiency
+    // Approximate active power and current; idle current is treated as reactive.
+    const motorElectricalKw = this.motorEnergized ? Math.max(0, this.filteredPower) / MOTOR.efficiency + 1 : 0
+    const activeCurrent = motorElectricalKw * 1000 / (Math.sqrt(3) * MOTOR.voltageV)
+    const reactiveCurrent = activeCurrent * Math.tan(Math.acos(MOTOR.powerFactor))
+    const motorCurrentA = this.motorEnergized ? Math.hypot(activeCurrent, reactiveCurrent + MOTOR.idleCurrentA) : 0
     return {
       rpm: this.rpm, angleDeg: ((this.angle * 180 / Math.PI) % 360 + 360) % 360,
       commandRpm: this.commandRpm, torqueNm: this.filteredTorque,
       loadTorqueNm: this.filteredLoad, tangentialForceN: this.filteredTorque / DRIVE.pitchRadius,
       motorTorqueNm: this.brakeHeld ? 0 : this.filteredTorque / ratio,
       motorPowerKw: this.filteredPower, brakePowerKw: this.filteredBrakePower,
+      motorElectricalKw, motorCurrentA, motorTempC: this.motorTempC,
+      gearboxTempC: this.gearboxTempC, vibrationMmS: this.vibrationMmS, runningSeconds: this.runningSeconds,
+      oilPressureBar: this.oilPressureBar, oilTempC: this.oilTempC,
+      lubricationPumpOn: this.lubricationPumpOn, lubricationReady: this.oilPressureBar >= 1.5,
       leftBearingN: this.leftBearing, rightBearingN: this.rightBearing,
       inertiaKgM2: this.inertia, limited: this.limitedTime > 0.35, brakeHeld: this.brakeHeld,
     }
@@ -152,8 +169,10 @@ export class GrindingSimulation {
     }
   }
 
-  advance(delta: number, running: boolean, targetRpm: number, profile: DriveProfile = DEFAULT_DRIVE_PROFILE) {
+  advance(delta: number, running: boolean, targetRpm: number, profile: DriveProfile = DEFAULT_DRIVE_PROFILE, pumpOn = false) {
     if (this.disposed) return
+    this.motorEnergized = running
+    this.lubricationPumpOn = pumpOn
     if (!running && !this.brakeHeld && !this.stopping) {
       // Capture measured speed once, including when restoring a moving PLC state.
       this.commandRpm = this.rpm
@@ -210,6 +229,19 @@ export class GrindingSimulation {
       const motorPower = running || power > 0 ? (power >= 0 ? power / DRIVE.efficiency : power * DRIVE.efficiency) : 0
       this.filteredPower += smoothing * (motorPower - this.filteredPower)
       this.filteredBrakePower += smoothing * ((running ? 0 : Math.max(0, -power)) - this.filteredBrakePower)
+      // First-order illustrative heating/cooling; vibration is a synthetic trend,
+      // not a measurement or a bearing-defect diagnostic.
+      if (running) this.runningSeconds += MEDIA.timestep
+      const load = running ? Math.min(2, Math.abs(this.filteredTorque) / this.setup.maxDrumTorqueNm) : 0
+      const motorTarget = MOTOR.ambientC + (running ? 8 + 70 * load * load : 0)
+      const gearboxTarget = MOTOR.ambientC + Math.min(50, Math.abs(this.rpm) * 1.1 + 12 * load)
+      this.motorTempC += (motorTarget - this.motorTempC) * (1 - Math.exp(-MEDIA.timestep / 240))
+      this.gearboxTempC += (gearboxTarget - this.gearboxTempC) * (1 - Math.exp(-MEDIA.timestep / 360))
+      const vibrationTarget = Math.min(8, Math.abs(this.rpm) / 30 * (1 + this.summary.solidPercent / 20))
+      this.vibrationMmS += (vibrationTarget - this.vibrationMmS) * (1 - Math.exp(-MEDIA.timestep / 2))
+      this.oilPressureBar += ((pumpOn ? 2.5 : 0) - this.oilPressureBar) * (1 - Math.exp(-MEDIA.timestep / (pumpOn ? 3 : 5)))
+      const oilTarget = MOTOR.ambientC + (pumpOn ? 3 : 0) + Math.abs(this.rpm) * 0.5
+      this.oilTempC += (oilTarget - this.oilTempC) * (1 - Math.exp(-MEDIA.timestep / 360))
       if (!running && (Math.abs(this.rpm) < 0.05 || omegaBefore * omega < 0)) {
         this.rotor.setAngvel({ x: 0, y: 0, z: 0 }, true)
         this.rotor.setEnabledRotations(false, false, false, true)

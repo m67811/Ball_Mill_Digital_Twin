@@ -179,8 +179,9 @@ function Callout({ at, text }: { at: Point; text: string }) {
   </Html>
 }
 
-export function MillAssembly({ isRunning, targetRpm, driveProfile, cutaway, labels, onPhysicsStatus, setup, telemetry, onTelemetry, readouts, remote, remoteMode, chartsEnabled, activeMetric, onChartOpen, onChartClose }: {
+export function MillAssembly({ isRunning, targetRpm, driveProfile, pumpOn, cutaway, labels, onPhysicsStatus, setup, telemetry, onTelemetry, readouts, remote, remoteMode, chartsEnabled, activeMetric, onChartOpen, onChartClose }: {
   isRunning: boolean; targetRpm: number; cutaway: boolean; labels: boolean
+  pumpOn: boolean
   driveProfile: DriveProfile
   onPhysicsStatus: (status: PhysicsStatus) => void
   setup: MillSetup; telemetry: MillTelemetry | null; onTelemetry: (value: MillTelemetry) => void; readouts: boolean
@@ -230,7 +231,7 @@ export function MillAssembly({ isRunning, targetRpm, driveProfile, cutaway, labe
     shownRemoteAngle.current = null
     const state = simulation.current
     if (!state) return
-    state.advance(delta, isRunning, targetRpm, driveProfile)
+    state.advance(delta, isRunning, targetRpm, driveProfile, pumpOn)
     const angle = state.renderAngle
     if (drum.current) drum.current.rotation.x = angle
     // Illustrative 64:16 tooth ratio. Input reduction is illustrative 6:1.

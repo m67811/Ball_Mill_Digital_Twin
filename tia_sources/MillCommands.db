@@ -1,0 +1,15 @@
+DATA_BLOCK "MillCommands"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 0.1
+NON_RETAIN
+VAR
+    SchemaId : DInt := 1296256324;
+    PumpCommand : Bool;
+    UsePlcSpeed : Bool;
+    Reserved5 : Byte;
+    Reserved6 : Byte;
+    Reserved7 : Byte;
+    TargetRpm : Real := 12.0;
+END_VAR
+BEGIN
+END_DATA_BLOCK

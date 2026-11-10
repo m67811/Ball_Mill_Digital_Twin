@@ -34,7 +34,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .connection-chip.connected { color: #9ee1c4; border-color: #477c67; }
 .connection-chip.connected i, .plc-indicator.online { background: #67d99b; box-shadow: 0 0 8px #67d99b88; }
 .plc-indicator.unavailable { background: #e58a6d; }
-.panel-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 0 12px; border-bottom: 1px solid #354d49; }
+.panel-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 0 12px; border-bottom: 1px solid #354d49; }
 .panel-tabs button { min-width: 0; padding: 10px 4px 11px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #9bb3ac; font-size: 11px; font-weight: 600; }
 .panel-tabs button[aria-pressed="true"] { border-bottom-color: #79d2b5; color: #d6f5e8; }
 .panel-tabs button:hover { color: #e0f7eb; }
@@ -58,6 +58,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .plc-ready-action { margin-top: 10px; background: #315b4e; }
 .plc-readings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin: 14px 0; }
 .plc-readings span { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 3px 8px; min-width: 0; padding: 9px; border: 1px solid #324d47; border-radius: 7px; background: #1b3433; color: #a9c0b8; font-size: 11px; overflow-wrap: anywhere; }
+.plc-readings > .chart-trigger { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 8px; min-width: 0; padding: 9px; border: 1px solid #527d6e; border-radius: 7px; background: #1b3433; color: #a9c0b8; font-size: 11px; text-align: left; overflow-wrap: anywhere; }
 .plc-readings b { color: #f1deba; font-weight: 600; overflow-wrap: anywhere; }
 .plc-note, .media-settings small { display: block; margin-top: 9px; color: #9bb4ab; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
 .plc-error, .settings-error { margin: 10px 0 0; color: #ffc19f; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }

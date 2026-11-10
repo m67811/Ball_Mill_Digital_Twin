@@ -24,10 +24,14 @@ export function MillReadouts({ setup, telemetry, chartsEnabled, activeMetric, on
     <Readout at={[0.6, 3.65, 0]} title="Барабан · загрузка">
       <span>{setup.count} × Ø {setup.diameterMm} мм</span>
       <span>Шары: {format(mass.mediaMassKg / 1000, 2)} т</span>
+      <span>Объём шаров: {format(mass.solidPercent)} %</span>
       <span>Барабан с шарами: {format((setup.rotatingMassKg + mass.mediaMassKg) / 1000, 2)} т</span>
     </Readout>
     <Readout at={[-5.7, 2.1, 1.35]} title="Привод" interactive={chartsEnabled}>
       <ChartTrigger enabled={chartsEnabled} metric="motorPowerKw" activeMetric={activeMetric} onOpen={onChartOpen} onClose={onChartClose}>P вала: {format(telemetry?.motorPowerKw)} кВт</ChartTrigger>
+      <ChartTrigger enabled={chartsEnabled} metric="motorCurrentA" activeMetric={activeMetric} onOpen={onChartOpen} onClose={onChartClose}>Ток: {format(telemetry?.motorCurrentA)} А</ChartTrigger>
+      <span>Двигатель: {format(telemetry?.motorTempC)} °C</span>
+      <span>Редуктор: {format(telemetry?.gearboxTempC)} °C</span>
       <ChartTrigger enabled={chartsEnabled} metric="motorTorqueNm" activeMetric={activeMetric} onOpen={onChartOpen} onClose={onChartClose}>M двигателя: {format(telemetry?.motorTorqueNm, 0)} Н·м</ChartTrigger>
       {(chartsEnabled || (telemetry?.brakePowerKw ?? 0) > 0.1) && <ChartTrigger enabled={chartsEnabled} metric="brakePowerKw" activeMetric={activeMetric} onOpen={onChartOpen} onClose={onChartClose}>Торможение: {format(telemetry?.brakePowerKw)} кВт</ChartTrigger>}
     </Readout>
@@ -38,6 +42,7 @@ export function MillReadouts({ setup, telemetry, chartsEnabled, activeMetric, on
     </Readout>
     <Readout at={[-3.1, 1.6, -0.8]} title="Левая опора · статика">
       <span>R: {format((telemetry?.leftBearingN ?? defaultBearing) / 1000)} кН</span>
+      <span>Вибрация*: {format(telemetry?.vibrationMmS)} мм/с</span>
     </Readout>
     <Readout at={[3.1, 1.15, 0.9]} title="Правая опора · статика">
       <span>R: {format((telemetry?.rightBearingN ?? defaultBearing) / 1000)} кН</span>

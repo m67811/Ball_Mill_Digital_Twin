@@ -16,6 +16,8 @@ type PlcStatus = {
   values: PlcValues | null
   updatedAt: number | null
   error: string | null
+  extended?: { enabled: boolean; updatedAt: number | null; fresh: boolean; error: string | null }
+  control?: { enabled: boolean; valid: boolean; error: string | null; speedEnabled?: boolean }
 }
 
 const API = 'http://127.0.0.1:8765/api/plc'
@@ -146,6 +148,17 @@ export function PlcConnection({ onStatus }: { onStatus: (status: PlcStatus) => v
         <span>Start / Stop <b>{values.startCmd ? '1' : '0'} / {values.stopCmd ? '1' : '0'}</b></span>
       </div>
       <small className="plc-note">DB100/DB101 · Rack {status?.config?.rack}, Slot {status?.config?.slot}. Кнопки управления передают команды в ПЛК; скорость и угол модели записываются в DBD6/DBD10.</small>
+      <p className={status?.extended?.error ? 'plc-error' : 'plc-note'} role="status">
+        {status?.extended?.enabled
+          ? status.extended.error ? `DB102: ${status.extended.error}`
+            : status.extended.fresh ? 'DB102: расширенные данные обновляются.'
+              : 'DB102: ожидание данных модели.'
+          : 'Расширенный обмен DB102 выключен. Инструкция — PLC_CONNECTION.md.'}
+      </p>
+      {status?.control?.enabled && <p className={status.control.valid ? 'plc-note' : 'plc-error'} role="status">
+        {status.control.valid ? `DB103: управление насосом из ПЛК${status.control.speedEnabled ? ', задание скорости из ПЛК' : ''}.`
+          : `DB103 недоступен: ${status.control.error || 'ожидание данных'}. Насос модели выключен.`}
+      </p>}
     </>}
   </section>
 }

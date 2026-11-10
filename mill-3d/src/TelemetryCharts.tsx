@@ -3,7 +3,7 @@ import { chartAreas, chartPath } from './telemetryHistory'
 import type { TelemetrySample } from './telemetryHistory'
 import type { MillTelemetry } from './millPhysicsConfig'
 
-export type ChartMetric = 'rpm' | 'motorPowerKw' | 'motorTorqueNm' | 'brakePowerKw' | 'torqueNm' | 'tangentialForceN' | 'loadTorqueNm'
+export type ChartMetric = 'rpm' | 'motorPowerKw' | 'motorElectricalKw' | 'motorCurrentA' | 'motorTempC' | 'gearboxTempC' | 'vibrationMmS' | 'oilPressureBar' | 'oilTempC' | 'motorTorqueNm' | 'brakePowerKw' | 'torqueNm' | 'tangentialForceN' | 'loadTorqueNm'
 export type ChartSelection = { metric: ChartMetric; anchor: HTMLElement; left: number; top: number; width: number }
 export type OpenChart = (metric: ChartMetric, anchor: HTMLElement) => void
 export type CloseChart = (anchor: HTMLElement) => void
@@ -11,6 +11,13 @@ export type CloseChart = (anchor: HTMLElement) => void
 const metrics: Record<ChartMetric, { title: string; unit: string; field: keyof MillTelemetry; scale: number }> = {
   rpm: { title: 'Скорость барабана', unit: 'об/мин', field: 'rpm', scale: 1 },
   motorPowerKw: { title: 'Мощность на валу', unit: 'кВт', field: 'motorPowerKw', scale: 1 },
+  motorElectricalKw: { title: 'Потребляемая мощность', unit: 'кВт', field: 'motorElectricalKw', scale: 1 },
+  motorCurrentA: { title: 'Ток двигателя', unit: 'А', field: 'motorCurrentA', scale: 1 },
+  motorTempC: { title: 'Температура двигателя', unit: '°C', field: 'motorTempC', scale: 1 },
+  gearboxTempC: { title: 'Температура редуктора', unit: '°C', field: 'gearboxTempC', scale: 1 },
+  vibrationMmS: { title: 'Учебная вибрация', unit: 'мм/с', field: 'vibrationMmS', scale: 1 },
+  oilPressureBar: { title: 'Давление масла', unit: 'бар', field: 'oilPressureBar', scale: 1 },
+  oilTempC: { title: 'Температура масла', unit: '°C', field: 'oilTempC', scale: 1 },
   motorTorqueNm: { title: 'Момент двигателя', unit: 'Н·м', field: 'motorTorqueNm', scale: 1 },
   brakePowerKw: { title: 'Мощность торможения', unit: 'кВт', field: 'brakePowerKw', scale: 1 },
   torqueNm: { title: 'Момент барабана', unit: 'кН·м', field: 'torqueNm', scale: 0.001 },
