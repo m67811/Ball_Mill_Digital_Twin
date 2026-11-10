@@ -16,7 +16,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .app-shell { position: relative; width: 100%; height: 100%; height: 100dvh; overflow: hidden; background: #101c22; }
 .app-shell canvas { display: block; }
 
-.scene-title { position: absolute; z-index: 40; top: 20px; left: 24px; max-width: calc(100% - 210px); padding: 12px 16px; border: 1px solid #688c833b; border-left: 3px solid #69c9bb; border-radius: 5px 10px 10px 5px; background: rgba(15,30,34,.88); box-shadow: 0 12px 32px #0003; pointer-events: none; }
+.scene-title { position: absolute; z-index: 40; top: 20px; left: 24px; max-width: calc(100% - 440px); padding: 12px 16px; border: 1px solid #688c833b; border-left: 3px solid #69c9bb; border-radius: 5px 10px 10px 5px; background: rgba(15,30,34,.88); box-shadow: 0 12px 32px #0003; pointer-events: none; }
 .eyebrow, .panel-kicker { color: #80c4b8; font-size: 10px; font-weight: 700; letter-spacing: .11em; }
 .scene-title h1 { margin: 5px 0 3px; color: #eef6f2; font-size: 22px; line-height: 1.15; font-weight: 650; }
 .scene-title p { margin: 0; color: #a4bab8; font-size: 11px; line-height: 1.4; }
@@ -159,6 +159,14 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .chart-trigger.rpm-reading { position: relative; display: grid; justify-items: end; width: auto; padding: 0 12px 0 0; text-align: right; }
 .chart-trigger.rpm-reading .chart-trigger-icon { position: absolute; top: 0; right: 0; }
 .telemetry-chart { position: fixed; z-index: 80; max-height: calc(100dvh - 16px); overflow: hidden; padding: 15px; border: 1px solid #4e786d; border-radius: 13px; background: linear-gradient(150deg, #183a38, #102a2d 55%, #0e2429); color: #d6ebe4; font: 11px/1.4 "Segoe UI", sans-serif; box-shadow: 0 16px 38px #0009, inset 0 1px #c6ffe311; pointer-events: none; }
+.graphs-panel { width: min(420px, calc(100% - 40px)); }
+.graph-metric { display: grid; gap: 6px; color: #a9c1b7; font-size: 11px; }
+.graph-metric select { display: block; width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid #52766a; border-radius: 7px; background: #1a3735; color: #f1f7f4; font: inherit; font-size: 12px; }
+.graph-period { display: flex; gap: 6px; margin: 12px 0; }
+.graph-period button { flex: 1; padding: 7px; border: 1px solid #385b50; border-radius: 6px; background: #17332f; color: #a9c5b9; font-size: 11px; }
+.graph-period button[aria-pressed="true"] { border-color: #73cda7; background: #285447; color: #e0f9ea; }
+.telemetry-chart-inline { position: relative; z-index: auto; width: 100%; max-height: none; padding: 12px; box-shadow: none; pointer-events: auto; }
+.telemetry-chart-inline .chart-plot { height: 170px; }
 .chart-topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #90b8aa; font-size: 8px; font-weight: 700; letter-spacing: .09em; }
 .chart-status { display: inline-flex; align-items: center; gap: 5px; color: #a6dfc5; font-size: 9px; font-weight: 500; letter-spacing: 0; white-space: nowrap; }
 .chart-status i { width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: #7cdbad; box-shadow: 0 0 8px #7cdbad80; }
@@ -177,7 +185,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .chart-grid, .chart-zero { stroke: #6b998a; stroke-width: .7; vector-effect: non-scaling-stroke; }
 .chart-grid { opacity: .2; }
 .chart-zero { opacity: .5; }
-.chart-area { fill: url(#chart-area-gradient); }
 .chart-line, .chart-reference { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
 .chart-line { stroke: #8be7bc; }
 .chart-reference { stroke: #e5c18d; stroke-width: 1.4; stroke-dasharray: 5 4; }
@@ -203,7 +210,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
   .scene-title p { display: none; }
   .eyebrow { font-size: 8px; letter-spacing: .07em; }
   .scene-actions { top: 70px; right: 12px; left: 12px; max-width: none; }
-  .tools-toggle { flex: 1; min-height: 38px; padding: 8px 10px; font-size: 11px; }
+  .tools-toggle { flex: 1; min-height: 38px; padding: 8px 6px; gap: 5px; font-size: 10px; }
   .assembly-tools { top: 118px; right: 12px; left: 12px; width: auto; max-height: calc(57dvh - 136px); }
   .panel-top { padding: 12px 14px 10px; }
   .panel-top h2 { font-size: 15px; }

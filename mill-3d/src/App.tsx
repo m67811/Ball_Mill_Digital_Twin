@@ -12,6 +12,7 @@ import { MonitorPanel } from './MonitorPanel'
 import { PlcConnection } from './PlcConnection'
 import type { PlcStatus } from './PlcConnection'
 import { PlcSignals } from './PlcSignals'
+import { ChartsPanel } from './ChartsPanel'
 import type { RemoteModelState } from './modelRemote'
 import { ChartTrigger, TelemetryChart } from './TelemetryCharts'
 import type { ChartMetric, ChartSelection } from './TelemetryCharts'
@@ -61,6 +62,7 @@ export default function App() {
   const [activePanel, setActivePanel] = useState<'plc' | 'load' | 'drive' | 'monitor' | 'view'>('plc')
   const [panelOpen, setPanelOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 700)
   const [signalsOpen, setSignalsOpen] = useState(false)
+  const [graphsOpen, setGraphsOpen] = useState(false)
   const brakeHeld = plcMode ? Boolean(remoteModel?.telemetry.brakeHeld) : Boolean(telemetry?.brakeHeld && !localStopPending)
   const historyKey = `${plcMode ? 'plc' : 'local'}:${JSON.stringify(setup)}`
   const chartSamples = history.key === historyKey ? history.samples : []
@@ -94,10 +96,10 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (!activeChart) return
+    if (!activeChart && !graphsOpen) return
     const timer = window.setInterval(() => setChartClockMs(performance.now()), 1000)
     return () => window.clearInterval(timer)
-  }, [activeChart])
+  }, [activeChart, graphsOpen])
 
   const statusLabel = plcMode && !plcConnected ? 'Нет связи с ПЛК' : !isRunning
     ? Math.abs(actualRpm) > 0.05 ? 'Остановка' : 'Остановлена'
@@ -276,15 +278,20 @@ export default function App() {
       </header>
 
       <div className="scene-actions">
+        <button id="graphs-toggle" className="tools-toggle graphs-toggle" type="button" aria-expanded={graphsOpen} aria-controls="mill-charts-panel"
+          onClick={() => { setGraphsOpen(open => !open); setPanelOpen(false); setSignalsOpen(false); setActiveChart(null); setChartClockMs(performance.now()) }}>
+          <span aria-hidden="true">{graphsOpen ? '×' : '⌁'}</span>{graphsOpen ? 'Скрыть графики' : 'Графики'}
+        </button>
         <button id="signals-toggle" className="tools-toggle signals-toggle" type="button" aria-expanded={signalsOpen} aria-controls="plc-signals-panel"
-          onClick={() => { setSignalsOpen(open => !open); setPanelOpen(false) }}>
+          onClick={() => { setSignalsOpen(open => !open); setPanelOpen(false); setGraphsOpen(false); setActiveChart(null) }}>
           <span aria-hidden="true">{signalsOpen ? '×' : '↔'}</span>{signalsOpen ? 'Скрыть сигналы' : 'Сигналы ПЛК'}
         </button>
         <button className="tools-toggle" type="button" aria-expanded={panelOpen} aria-controls="mill-panel"
-          onClick={() => { setPanelOpen(open => !open); setSignalsOpen(false) }}>
+          onClick={() => { setPanelOpen(open => !open); setSignalsOpen(false); setGraphsOpen(false); setActiveChart(null) }}>
           <span aria-hidden="true">{panelOpen ? '×' : '☰'}</span>{panelOpen ? 'Скрыть панель' : 'Панель настроек'}
         </button>
       </div>
+      <ChartsPanel open={graphsOpen} samples={chartSamples} available={chartDataAvailable} plcMode={plcMode} onClose={() => setGraphsOpen(false)} />
       <PlcSignals status={plcStatus} open={signalsOpen} onClose={() => setSignalsOpen(false)} />
       <aside id="mill-panel" className="assembly-tools" aria-label="Настройки мельницы" hidden={!panelOpen}>
         <div className="panel-top">
@@ -384,7 +391,7 @@ export default function App() {
         </div>
         <button className="chart-toggle" type="button" aria-pressed={chartsEnabled}
           onClick={() => { setChartsEnabled(!chartsEnabled); setActiveChart(null) }}>
-          {chartsEnabled ? 'Скрыть графики' : 'Показать графики'}
+          {chartsEnabled ? 'Отключить графики при наведении' : 'Графики при наведении'}
         </button>
         {chartsEnabled && <p className="control-note">Наведите на скорость или показания привода и венца.</p>}
         {plcMode && plcConnected && !plcStatus?.values?.motorReady && <p className="control-note">Для пуска подайте MotorReady во вкладке «ПЛК».</p>}

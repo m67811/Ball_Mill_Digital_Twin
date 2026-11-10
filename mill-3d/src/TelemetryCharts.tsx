@@ -1,29 +1,16 @@
+import { useId } from 'react'
 import type { ReactNode } from 'react'
 import { chartAreas, chartPath } from './telemetryHistory'
 import type { TelemetrySample } from './telemetryHistory'
-import type { MillTelemetry } from './millPhysicsConfig'
+import { chartMetrics } from './chartMetrics'
+import type { ChartMetric } from './chartMetrics'
 
-export type ChartMetric = 'rpm' | 'motorPowerKw' | 'motorElectricalKw' | 'motorCurrentA' | 'motorTempC' | 'gearboxTempC' | 'vibrationMmS' | 'oilPressureBar' | 'oilTempC' | 'motorTorqueNm' | 'brakePowerKw' | 'torqueNm' | 'tangentialForceN' | 'loadTorqueNm'
+export type { ChartMetric } from './chartMetrics'
 export type ChartSelection = { metric: ChartMetric; anchor: HTMLElement; left: number; top: number; width: number }
 export type OpenChart = (metric: ChartMetric, anchor: HTMLElement) => void
 export type CloseChart = (anchor: HTMLElement) => void
 
-const metrics: Record<ChartMetric, { title: string; unit: string; field: keyof MillTelemetry; scale: number }> = {
-  rpm: { title: 'Скорость барабана', unit: 'об/мин', field: 'rpm', scale: 1 },
-  motorPowerKw: { title: 'Мощность на валу', unit: 'кВт', field: 'motorPowerKw', scale: 1 },
-  motorElectricalKw: { title: 'Потребляемая мощность', unit: 'кВт', field: 'motorElectricalKw', scale: 1 },
-  motorCurrentA: { title: 'Ток двигателя', unit: 'А', field: 'motorCurrentA', scale: 1 },
-  motorTempC: { title: 'Температура двигателя', unit: '°C', field: 'motorTempC', scale: 1 },
-  gearboxTempC: { title: 'Температура редуктора', unit: '°C', field: 'gearboxTempC', scale: 1 },
-  vibrationMmS: { title: 'Учебная вибрация', unit: 'мм/с', field: 'vibrationMmS', scale: 1 },
-  oilPressureBar: { title: 'Давление масла', unit: 'бар', field: 'oilPressureBar', scale: 1 },
-  oilTempC: { title: 'Температура масла', unit: '°C', field: 'oilTempC', scale: 1 },
-  motorTorqueNm: { title: 'Момент двигателя', unit: 'Н·м', field: 'motorTorqueNm', scale: 1 },
-  brakePowerKw: { title: 'Мощность торможения', unit: 'кВт', field: 'brakePowerKw', scale: 1 },
-  torqueNm: { title: 'Момент барабана', unit: 'кН·м', field: 'torqueNm', scale: 0.001 },
-  tangentialForceN: { title: 'Окружная сила', unit: 'кН', field: 'tangentialForceN', scale: 0.001 },
-  loadTorqueNm: { title: 'Момент сопротивления', unit: 'кН·м', field: 'loadTorqueNm', scale: 0.001 },
-}
+const metrics = chartMetrics
 
 export function ChartTrigger({ enabled, metric, activeMetric, onOpen, onClose, className, children }: {
   enabled: boolean; metric: ChartMetric; activeMetric?: ChartMetric; onOpen: OpenChart; onClose: CloseChart; className?: string; children: ReactNode
@@ -44,9 +31,10 @@ export function ChartTrigger({ enabled, metric, activeMetric, onOpen, onClose, c
 
 const fmt = (value: number, digits = 1) => value.toLocaleString('ru-RU', { maximumFractionDigits: digits })
 
-export function TelemetryChart({ selection, samples, available }: {
-  selection: ChartSelection; samples: TelemetrySample[]; available: boolean
-}) {
+export function TelemetryChart({ selection, samples, available, inline = false }: {
+  samples: TelemetrySample[]; available: boolean
+} & ({ selection: ChartSelection; inline?: false } | { selection: Pick<ChartSelection, 'metric'>; inline: true })) {
+  const gradientId = useId()
   const metric = metrics[selection.metric]
   const getValue = (sample: TelemetrySample) => Number(sample.values[metric.field]) * metric.scale
   const values = samples.map(getValue)
@@ -70,7 +58,9 @@ export function TelemetryChart({ selection, samples, available }: {
   const displayValue = available && current !== undefined ? fmt(current, valueDigits) : '—'
   const elapsed = (seconds: number) => seconds > 0 ? `−${fmt(seconds, seconds < 10 ? 1 : 0)} с` : '0 с'
 
-  return <div id="telemetry-chart" className={`telemetry-chart${available ? '' : ' chart-stale'}`} role="tooltip" style={{ left: selection.left, top: selection.top, width: selection.width }}>
+  return <div id={inline ? undefined : 'telemetry-chart'} className={`telemetry-chart${inline ? ' telemetry-chart-inline' : ''}${available ? '' : ' chart-stale'}`}
+    role={inline ? 'figure' : 'tooltip'} aria-label={inline ? metric.title : undefined}
+    style={inline ? undefined : { left: (selection as ChartSelection).left, top: (selection as ChartSelection).top, width: (selection as ChartSelection).width }}>
     <div className="chart-topline"><span>ПЕРЕХОДНЫЙ ПРОЦЕСС</span>
       <span className="chart-status"><i aria-hidden="true" />{status}</span></div>
     <div className="chart-header"><strong>{metric.title}</strong>
@@ -78,13 +68,13 @@ export function TelemetryChart({ selection, samples, available }: {
     <div className="chart-plot">
       <div className="chart-axis"><span>{fmt(high, axisDigits)}</span><span>{fmt((high + low) / 2, axisDigits)}</span><span>{fmt(low, axisDigits)}</span></div>
       <div className="chart-canvas"><svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
-        <defs><linearGradient id="chart-area-gradient" x1="0" x2="0" y1="0" y2="1">
+        <defs><linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0%" stopColor="#7fe0ba" stopOpacity="0.28" />
           <stop offset="100%" stopColor="#7fe0ba" stopOpacity="0.015" />
         </linearGradient></defs>
         {[0, 0.25, 0.5, 0.75, 1].map(position => <line key={position} className="chart-grid" x1="0" x2={width} y1={height * position} y2={height * position} />)}
         <line className="chart-zero" x1="0" x2={width} y1={zeroY} y2={zeroY} />
-        {areas.map((area, index) => <path key={index} className="chart-area" d={area} />)}
+        {areas.map((area, index) => <path key={index} className="chart-area" d={area} style={{ fill: `url(#${gradientId})` }} />)}
         {referencePath && <path className="chart-reference" d={referencePath} />}
         {mainPath && <path className="chart-line" d={mainPath} />}
         {current !== undefined && <circle className="chart-dot-halo" cx={samples.length === 1 ? 0 : width}

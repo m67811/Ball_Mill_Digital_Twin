@@ -33,3 +33,15 @@ test('speed chart distinguishes actual speed from the drive command and signals 
   assert.match(stale, /Нет актуальной телеметрии/)
   assert.match(stale, /последняя точка/)
 })
+
+test('sidebar chart renders inline with its selected metric and no tooltip position', () => {
+  const samples = [0, 200].map((timeMs, index) => ({ timeMs, values: { motorCurrentA: 40 + index * 5 } }))
+  const chart = renderToStaticMarkup(React.createElement(TelemetryChart, {
+    inline: true, selection: { metric: 'motorCurrentA' }, samples, available: true,
+  }))
+  assert.match(chart, /telemetry-chart-inline/)
+  assert.match(chart, /role="figure"/)
+  assert.match(chart, /Ток двигателя/)
+  assert.match(chart, /45 А/)
+  assert.doesNotMatch(chart, /role="tooltip"|id="telemetry-chart"|left:/)
+})
