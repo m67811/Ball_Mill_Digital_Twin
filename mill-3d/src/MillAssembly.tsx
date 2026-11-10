@@ -9,6 +9,7 @@ import { MEDIA } from './millPhysicsConfig'
 import type { DriveProfile, PhysicsStatus, MillSetup, MillTelemetry } from './millPhysicsConfig'
 import { MillReadouts } from './MillReadouts'
 import type { RemoteModelState } from './modelRemote'
+import type { ChartMetric, OpenChart, CloseChart } from './TelemetryCharts'
 
 type Point = [number, number, number]
 const steel = '#849c9c'
@@ -178,12 +179,13 @@ function Callout({ at, text }: { at: Point; text: string }) {
   </Html>
 }
 
-export function MillAssembly({ isRunning, targetRpm, driveProfile, cutaway, labels, onPhysicsStatus, setup, telemetry, onTelemetry, readouts, remote, remoteMode }: {
+export function MillAssembly({ isRunning, targetRpm, driveProfile, cutaway, labels, onPhysicsStatus, setup, telemetry, onTelemetry, readouts, remote, remoteMode, chartsEnabled, activeMetric, onChartOpen, onChartClose }: {
   isRunning: boolean; targetRpm: number; cutaway: boolean; labels: boolean
   driveProfile: DriveProfile
   onPhysicsStatus: (status: PhysicsStatus) => void
   setup: MillSetup; telemetry: MillTelemetry | null; onTelemetry: (value: MillTelemetry) => void; readouts: boolean
   remote: RemoteModelState | null; remoteMode: boolean
+  chartsEnabled: boolean; activeMetric?: ChartMetric; onChartOpen: OpenChart; onChartClose: CloseChart
 }) {
   const drum = useRef<Group>(null)
   const pinion = useRef<Group>(null)
@@ -243,7 +245,8 @@ export function MillAssembly({ isRunning, targetRpm, driveProfile, cutaway, labe
 
   return <>
     <GrindingMedia simulation={simulation} remote={remote} remoteMode={remoteMode} />
-    {readouts && <MillReadouts setup={setup} telemetry={telemetry} />}
+    {readouts && <MillReadouts setup={setup} telemetry={telemetry} chartsEnabled={chartsEnabled}
+      activeMetric={activeMetric} onChartOpen={onChartOpen} onChartClose={onChartClose} />}
     {/* 8: mill foundation; 10: separate drive frame. */}
     <Block at={[0.25, 0.26, 0]} size={[8.1, 0.52, 2.05]} color="#495c5f" />
     <Block at={[-3.85, 0.35, driveZ]} size={[5.55, 0.7, 1.65]} color="#405557" />

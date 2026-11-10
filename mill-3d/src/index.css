@@ -114,6 +114,44 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .torque-warning { color: #ffd29a; }
 .plc-disconnected { display: grid; gap: 8px; color: #ffc099; font-size: 11px; line-height: 1.4; }
 .plc-disconnected button { justify-self: start; }
+.chart-toggle { justify-self: start; min-height: 30px; padding: 5px 10px; border: 1px solid #557a6e; border-radius: 6px; background: #254b42; color: #e4f4ed; font-size: 11px; font-weight: 600; }
+.chart-toggle:hover, .chart-toggle[aria-pressed="true"] { background: #326355; }
+.chart-trigger { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 1px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; }
+.chart-trigger:hover, .chart-trigger:focus-visible { color: #a6e8d0; }
+.chart-trigger .chart-trigger-icon, .mill-readout .chart-trigger-icon { display: inline-block; flex-shrink: 0; color: #83c8b3; font-size: 10px; }
+.chart-trigger.rpm-reading { position: relative; display: grid; justify-items: end; width: auto; padding: 0 12px 0 0; text-align: right; }
+.chart-trigger.rpm-reading .chart-trigger-icon { position: absolute; top: 0; right: 0; }
+.telemetry-chart { position: fixed; z-index: 80; max-height: calc(100dvh - 16px); overflow: hidden; padding: 15px; border: 1px solid #4e786d; border-radius: 13px; background: linear-gradient(150deg, #183a38, #102a2d 55%, #0e2429); color: #d6ebe4; font: 11px/1.4 "Segoe UI", sans-serif; box-shadow: 0 16px 38px #0009, inset 0 1px #c6ffe311; pointer-events: none; }
+.chart-topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #90b8aa; font-size: 8px; font-weight: 700; letter-spacing: .09em; }
+.chart-status { display: inline-flex; align-items: center; gap: 5px; color: #a6dfc5; font-size: 9px; font-weight: 500; letter-spacing: 0; white-space: nowrap; }
+.chart-status i { width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: #7cdbad; box-shadow: 0 0 8px #7cdbad80; }
+.chart-stale .chart-status { color: #bfad99; }
+.chart-stale .chart-status i { background: #bb9e81; box-shadow: none; }
+.chart-header { display: flex; align-items: end; justify-content: space-between; gap: 8px; margin-top: 12px; color: #eaf5ef; }
+.chart-header strong { font-size: 12px; font-weight: 600; line-height: 1.25; }
+.chart-value { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chart-value b { color: #bbf1d5; font-size: 19px; font-weight: 650; line-height: 1; }
+.chart-value span { color: #9cbab0; font-size: 10px; }
+.chart-stale .chart-value b { color: #bdc9c4; }
+.chart-plot { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 8px; height: 112px; margin-top: 14px; }
+.chart-axis { display: flex; flex-direction: column; justify-content: space-between; padding: 6px 0; color: #91ada4; font-size: 9px; text-align: right; font-variant-numeric: tabular-nums; }
+.chart-canvas { min-width: 0; padding: 6px 8px; border: 1px solid #84bcaa20; border-radius: 7px; background: #081d20a8; }
+.chart-canvas svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.chart-grid, .chart-zero { stroke: #6b998a; stroke-width: .7; vector-effect: non-scaling-stroke; }
+.chart-grid { opacity: .2; }
+.chart-zero { opacity: .5; }
+.chart-area { fill: url(#chart-area-gradient); }
+.chart-line, .chart-reference { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.chart-line { stroke: #8be7bc; }
+.chart-reference { stroke: #e5c18d; stroke-width: 1.4; stroke-dasharray: 5 4; }
+.chart-dot-halo { fill: #90edc4; fill-opacity: .2; }
+.chart-dot { fill: #bdffdd; }
+.chart-stale .chart-canvas { opacity: .65; }
+.chart-time { display: flex; justify-content: space-between; gap: 5px; margin: 5px 8px 0 58px; color: #91ada4; font-size: 9px; font-variant-numeric: tabular-nums; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 5px 14px; margin: 11px 0 0 50px; color: #c1d8ce; font-size: 9px; }
+.chart-legend span::before { display: inline-block; width: 14px; margin-right: 5px; border-top: 2px solid #8be7bc; content: ''; vertical-align: middle; }
+.chart-legend span + span::before { border-top: 2px dashed #e5c18d; }
+.chart-note { margin: 9px 0 0 50px; color: #8daaa0; font-size: 9px; }
 
 .assembly-callout { max-width: min(180px, 45vw); padding: 6px 9px; border: 1px solid #82b4a9; border-radius: 4px; background: rgba(18,40,43,.94); color: #d6ebe4; font: 11px/1.4 "Segoe UI",sans-serif; box-shadow: 0 3px 12px #0005; }
 .mill-readout { position: relative; min-width: 125px; max-width: min(190px, 46vw); padding: 7px 10px; border: 1px solid #86bfb1; border-radius: 5px; background: rgba(13,31,35,.94); color: #d6ebe4; font: 10px/1.5 "Segoe UI",sans-serif; overflow-wrap: anywhere; box-shadow: 0 3px 12px #0006; }

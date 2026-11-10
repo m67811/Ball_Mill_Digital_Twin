@@ -10,6 +10,10 @@ import { DriveSettings } from './DriveSettings'
 import { MassDriveSettings } from './MassDriveSettings'
 import { PlcConnection } from './PlcConnection'
 import type { RemoteModelState } from './modelRemote'
+import { ChartTrigger, TelemetryChart } from './TelemetryCharts'
+import type { ChartMetric, ChartSelection } from './TelemetryCharts'
+import { appendTelemetry } from './telemetryHistory'
+import type { TelemetrySample } from './telemetryHistory'
 type PlcStatus = {
   connected: boolean
   config: { host: string; rack: number; slot: number; port: number } | null
@@ -46,6 +50,10 @@ export default function App() {
   const [setup, setSetup] = useState<MillSetup>({ ...DEFAULT_SETUP })
   const [telemetry, setTelemetry] = useState<MillTelemetry | null>(null)
   const [readouts, setReadouts] = useState(true)
+  const [chartsEnabled, setChartsEnabled] = useState(false)
+  const [activeChart, setActiveChart] = useState<ChartSelection | null>(null)
+  const [chartClockMs, setChartClockMs] = useState(0)
+  const [history, setHistory] = useState<{ key: string; samples: TelemetrySample[] }>({ key: '', samples: [] })
   const actualRpm = telemetry?.rpm ?? 0
   const [cutaway, setCutaway] = useState(true)
   const [labels, setLabels] = useState(false)
@@ -55,6 +63,42 @@ export default function App() {
   const [activePanel, setActivePanel] = useState<'plc' | 'load' | 'drive' | 'view'>('plc')
   const [panelOpen, setPanelOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 700)
   const brakeHeld = plcMode ? Boolean(remoteModel?.telemetry.brakeHeld) : Boolean(telemetry?.brakeHeld && !localStopPending)
+  const historyKey = `${plcMode ? 'plc' : 'local'}:${JSON.stringify(setup)}`
+  const chartSamples = history.key === historyKey ? history.samples : []
+  const sourceAvailable = plcMode
+    ? Boolean(plcConnected && remoteModel?.ready && remoteModel.connected && !modelError)
+    : physicsStatus === 'ready' && telemetry !== null
+  const lastChartSample = chartSamples.at(-1)
+  const chartDataAvailable = sourceAvailable && (!lastChartSample || chartClockMs - lastChartSample.timeMs < 2500)
+
+  const recordTelemetry = useCallback((next: MillTelemetry, source: 'local' | 'plc', currentSetup: MillSetup) => {
+    const timeMs = performance.now()
+    const key = `${source}:${JSON.stringify(currentSetup)}`
+    setHistory(previous => {
+      const samples = appendTelemetry(previous.key === key ? previous.samples : [], timeMs, next)
+      return previous.key === key && samples === previous.samples ? previous : { key, samples }
+    })
+  }, [])
+
+  const openChart = useCallback((metric: ChartMetric, anchor: HTMLElement) => {
+    const rect = anchor.getBoundingClientRect()
+    const width = Math.min(330, Math.max(100, window.innerWidth - 16))
+    const preferredLeft = rect.right + 10 + width <= window.innerWidth - 8 ? rect.right + 10 : rect.left - width - 10
+    const left = Math.max(8, Math.min(preferredLeft, window.innerWidth - width - 8))
+    const top = Math.max(8, Math.min(rect.top - 18, window.innerHeight - 300))
+    setChartClockMs(performance.now())
+    setActiveChart({ metric, anchor, left, top, width })
+  }, [])
+
+  const closeChart = useCallback((anchor: HTMLElement) => {
+    setActiveChart(previous => previous?.anchor === anchor ? null : previous)
+  }, [])
+
+  useEffect(() => {
+    if (!activeChart) return
+    const timer = window.setInterval(() => setChartClockMs(performance.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [activeChart])
 
   const statusLabel = plcMode && !plcConnected ? 'Нет связи с ПЛК' : !isRunning
     ? Math.abs(actualRpm) > 0.05 ? 'Остановка' : 'Остановлена'
@@ -75,6 +119,9 @@ export default function App() {
         const value = await response.json() as RemoteModelState
         if (validateDriveProfile(value.driveProfile)) throw new Error('Перезапустите мост Snap7 для обновления фоновой модели.')
         if (active) {
+          if (value.ready && value.connected && value.lastWrite && Date.now() - value.lastWrite < 2500) {
+            recordTelemetry(value.telemetry, 'plc', value.setup)
+          }
           setRemoteModel(value)
           setTelemetry(value.telemetry)
           setModelError(!value.ready ? (value.lastError || 'Запуск фоновой модели…')
@@ -97,7 +144,7 @@ export default function App() {
     void poll()
     const timer = window.setInterval(() => void poll(), 150)
     return () => { active = false; window.clearInterval(timer) }
-  }, [plcMode])
+  }, [plcMode, recordTelemetry])
 
   useEffect(() => () => { if (targetTimer.current !== null) window.clearTimeout(targetTimer.current) }, [])
 
@@ -158,6 +205,7 @@ export default function App() {
 
   function publishTelemetry(next: MillTelemetry) {
     if (!plcMode) {
+      recordTelemetry(next, 'local', setup)
       setTelemetry(next)
       if (next.brakeHeld) setLocalStopPending(false)
     }
@@ -201,7 +249,8 @@ export default function App() {
         <MillAssembly isRunning={isRunning} targetRpm={targetRpm} driveProfile={driveProfile}
           cutaway={cutaway} labels={labels} setup={setup} telemetry={telemetry}
           onTelemetry={publishTelemetry} readouts={readouts} onPhysicsStatus={setPhysicsStatus}
-          remote={remoteModel} remoteMode={plcMode} />
+          remote={remoteModel} remoteMode={plcMode} chartsEnabled={chartsEnabled} activeMetric={activeChart?.metric}
+          onChartOpen={openChart} onChartClose={closeChart} />
         <OrbitControls target={[-0.9, 1.55, 0.45]} minDistance={5} maxDistance={23}
           maxPolarAngle={Math.PI / 2 - 0.04} enableDamping />
       </Canvas>
@@ -256,7 +305,7 @@ export default function App() {
             <div className="view-switches">
               <button type="button" aria-pressed={cutaway} onClick={() => setCutaway(!cutaway)}>Разрез барабана</button>
               <button type="button" aria-pressed={labels} onClick={() => setLabels(!labels)}>Подписи узлов</button>
-              <button type="button" aria-pressed={readouts} onClick={() => setReadouts(!readouts)}>Параметры на узлах</button>
+              <button type="button" aria-pressed={readouts} onClick={() => { setReadouts(!readouts); setActiveChart(null) }}>Параметры на узлах</button>
             </div>
             <details className="parts-list">
               <summary>Элементы по схеме · 1–17</summary>
@@ -281,10 +330,11 @@ export default function App() {
             <span className={'status-indicator' + (Math.abs(actualRpm) > 0.05 ? ' running' : '')} />
             {statusLabel}
           </div>
-          <div className="rpm-reading">
+          <ChartTrigger enabled={chartsEnabled} metric="rpm" activeMetric={activeChart?.metric}
+            onOpen={openChart} onClose={closeChart} className="rpm-reading">
             <span className="rpm-label">ФАКТИЧЕСКАЯ СКОРОСТЬ</span>
             <strong>{actualRpm.toFixed(1).replace('.', ',')} <small>об/мин</small></strong>
-          </div>
+          </ChartTrigger>
         </div>
         {telemetry?.limited && <p className="torque-warning" role="status">Достигнут предел момента. Привод может не выйти на заданную скорость.</p>}
         {plcMode && modelError && <p className="torque-warning" role="status">{modelError}</p>}
@@ -302,6 +352,11 @@ export default function App() {
           }}
             disabled={!isRunning || commandBusy || (plcMode && !plcConnected)}>Стоп</button>
         </div>
+        <button className="chart-toggle" type="button" aria-pressed={chartsEnabled}
+          onClick={() => { setChartsEnabled(!chartsEnabled); setActiveChart(null) }}>
+          {chartsEnabled ? 'Скрыть графики' : 'Показать графики'}
+        </button>
+        {chartsEnabled && <p className="control-note">Наведите на скорость или показания привода и венца.</p>}
         {plcMode && plcConnected && !plcStatus?.values?.motorReady && <p className="control-note">Для пуска подайте MotorReady во вкладке «ПЛК».</p>}
         {plcMode && !plcConnected && <div className="plc-disconnected">
           <span>Связь с ПЛК потеряна. Восстановите её для управления.</span>
@@ -314,6 +369,7 @@ export default function App() {
               ? 'ПЛК снял MotorStart; барабан останавливается.' : commandMessage
         }</p>}
       </div>
+      {chartsEnabled && activeChart && <TelemetryChart selection={activeChart} samples={chartSamples} available={chartDataAvailable} />}
       <div className="scene-hint">Мышь — обзор · колесо — масштаб</div>
     </main>
   )
