@@ -12,6 +12,7 @@
     "test:monitoring": "node --test tests/monitoring.test.mjs tests/advisories.test.mjs",
     "test:charts": "node --test tests/telemetryHistory.test.mjs tests/telemetryChart.test.mjs",
     "test:signals": "node --test tests/plcSignals.test.mjs",
+    "test:plant": "node --test tests/plantProcess.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

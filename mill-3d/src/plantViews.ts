@@ -6,7 +6,7 @@ export const plantViews: Record<PlantView, {
 }> = {
   overview: {
     number: '00', title: 'Весь цех', subtitle: 'Технологическая линия',
-    description: 'Учебная линия сухого измельчения. Выберите участок для подробного осмотра.',
+    description: 'Движение сырья, транспорт и датчики. Выберите участок для подробного осмотра.',
     position: [17, 15, 25], target: [0, 1.8, -1],
   },
   feed: {

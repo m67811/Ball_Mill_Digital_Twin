@@ -5,6 +5,7 @@ import { OrbitControls } from '@react-three/drei'
 import { DoubleSide, Matrix4, Quaternion, Vector3 } from 'three'
 import { plantViews } from './plantViews'
 import type { PlantView } from './plantViews'
+import type { PlantTelemetry } from './plantProcess'
 
 type Point = [number, number, number]
 const teal = '#498b89'
@@ -35,15 +36,25 @@ const annotations: { at: Point; code: string; title: string; views: PlantView[] 
   { at: [0, 4.3, 0], code: '02 / ИЗМЕЛЬЧЕНИЕ', title: 'Шаровая мельница', views: ['overview'] },
   { at: [-11, 5.2, -3], code: '03 / ПРОДУКТ', title: 'Приёмный бункер', views: ['overview', 'product'] },
   { at: [-8.75, 5.9, -3], code: 'EL-01', title: 'Ковшовый элеватор', views: ['product'] },
+  { at: [6.5, 3.8, 0], code: 'ST-102 / IT-102', title: 'Подающий конвейер', views: ['feed'] },
+  { at: [-5.7, 2.3, -1.2], code: 'ST-302 / IT-302', title: 'Отводящий конвейер', views: ['product'] },
 ]
 
 // Labels belong to the main React DOM tree; camera updates only their projection.
-export function WorkshopLabels({ overlayRef, view, visible }: {
-  overlayRef: RefObject<HTMLDivElement | null>; view: PlantView; visible: boolean
+export function WorkshopLabels({ overlayRef, view, visible, value, available }: {
+  overlayRef: RefObject<HTMLDivElement | null>; view: PlantView; visible: boolean; value: PlantTelemetry | null; available: boolean
 }) {
+  const f = (x: number, digits = 1) => x.toLocaleString('ru-RU', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+  const readings = !available || !value ? Array(6).fill('Нет свежих данных') : [
+    `LT-101 · ${f(value.feedLevelPct)} % · FT-101 · ${f(value.feedFlowTph)} т/ч`, '',
+    `LT-301 · ${f(value.productLevelPct)} % · FT-301 · ${f(value.productFlowTph)} т/ч`,
+    `${f(value.elevatorSpeedMs, 2)} м/с · ${f(value.elevatorCurrentA)} А · ${value.elevatorRotation ? 'Вращение' : 'Остановлен'}`,
+    `${f(value.feedSpeedMs, 2)} м/с · ${f(value.feedCurrentA)} А`,
+    `${f(value.productSpeedMs, 2)} м/с · ${f(value.productCurrentA)} А`,
+  ]
   return <div className="plant-labels" ref={overlayRef} hidden={!visible}>
-    {annotations.map(label => <div className="plant-label-anchor" key={label.code} hidden={!label.views.includes(view)}>
-      <div className="plant-tag"><b>{label.code}</b><span>{label.title}</span></div>
+    {annotations.map((label, i) => <div className="plant-label-anchor" key={label.code} hidden={!label.views.includes(view)}>
+      <div className="plant-tag"><b>{label.code}</b><span>{label.title}</span>{i !== 1 && <small>{readings[i]}</small>}</div>
     </div>)}
   </div>
 }
@@ -93,7 +104,6 @@ function Conveyor({ from, to, width = 0.8 }: { from: Point; to: Point; width?: n
         const x = -length / 2 + 0.18 + i * 0.45
         return <group key={i}>
           <Tube from={[x, -0.17, -width / 2 - 0.06]} to={[x, -0.17, width / 2 + 0.06]} radius={0.07} color="#81918c" />
-          <Box at={[x, 0.045, 0]} size={[0.035, 0.025, width - 0.16]} color="#586863" />
         </group>
       })}
       <Box at={[length / 2 - 0.15, -0.13, width / 2 + 0.22]} size={[0.48, 0.32, 0.35]} color={gold} />
@@ -110,13 +120,12 @@ function FeedStation() {
     <Legs x={10} z={0} height={3.6} width={2.1} />
     <mesh position={[10, 3.15, 0]} rotation={[0, Math.PI / 4, 0]} castShadow receiveShadow>
       <cylinderGeometry args={[1.56, 0.35, 1.35, 4, 1, true]} />
-      <meshStandardMaterial color={teal} side={DoubleSide} metalness={0.4} roughness={0.6} />
+      <meshStandardMaterial color={teal} side={DoubleSide} metalness={0.4} roughness={0.6} transparent opacity={0.4} depthWrite={false} />
     </mesh>
     <mesh position={[10, 4.12, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
       <cylinderGeometry args={[1.56, 1.56, 0.6, 4, 1, true]} />
-      <meshStandardMaterial color={teal} side={DoubleSide} metalness={0.4} roughness={0.6} />
+      <meshStandardMaterial color={teal} side={DoubleSide} metalness={0.4} roughness={0.6} transparent opacity={0.4} depthWrite={false} />
     </mesh>
-    <Box at={[10, 3.94, 0]} size={[2.04, 0.09, 2.04]} color="#8c7d64" />
     {[-1.12, 1.12].map(z => <Box key={z} at={[10, 4.44, z]} size={[2.35, 0.09, 0.09]} color={gold} />)}
     <Box at={[10, 2.42, 0]} size={[0.65, 0.2, 0.65]} color={gold} />
     <Box at={[10, 2.22, 0]} size={[1, 0.24, 0.68]} color={frame} />
@@ -133,18 +142,22 @@ function ProductStation() {
     <Tube from={[-3.85, 2.1, 0]} to={[-4.25, 1.4, -0.5]} radius={0.24} color={gold} />
     <Conveyor from={[-4.25, 1.16, -0.5]} to={[-8.5, 0.9, -3]} />
     <Box at={[-8.75, 0.18, -3]} size={[1.6, 0.36, 1.4]} color="#677a7b" />
-    {[-0.27, 0.27].map(x => <Box key={x} at={[-8.75 + x, 2.65, -3]} size={[0.44, 4.8, 0.64]} color={teal} />)}
+    {[-0.27, 0.27].map(x => <group key={x}>
+      <Box at={[-8.75 + x, 2.65, -3.15]} size={[0.44, 4.8, 0.34]} color={teal} />
+      <mesh position={[-8.75 + x, 2.65, -2.79]}><boxGeometry args={[0.44, 4.8, 0.32]} />
+        <meshStandardMaterial color={teal} transparent opacity={0.18} depthWrite={false} /></mesh>
+    </group>)}
     <Box at={[-8.75, 5.05, -3]} size={[1.1, 0.8, 0.85]} color={teal} />
     <Tube from={[-8.75, 5.05, -2.5]} to={[-8.75, 5.05, -2.1]} radius={0.24} color={gold} />
     <Tube from={[-9.12, 5.2, -3]} to={[-11, 4.6, -3]} radius={0.2} />
     <Legs x={-11} z={-3} height={2.65} width={1.65} />
     <mesh position={[-11, 3.55, -3]} castShadow receiveShadow>
-      <cylinderGeometry args={[1.05, 1.05, 2.05, 32]} />
-      <meshStandardMaterial color="#adb9b5" metalness={0.5} roughness={0.5} />
+      <cylinderGeometry args={[1.05, 1.05, 2.05, 32, 1, true, Math.PI / 4, Math.PI * 1.5]} />
+      <meshStandardMaterial color="#adb9b5" metalness={0.5} roughness={0.5} side={DoubleSide} />
     </mesh>
     <mesh position={[-11, 1.95, -3]} castShadow>
-      <cylinderGeometry args={[1.05, 0.19, 1.15, 32]} />
-      <meshStandardMaterial color={teal} metalness={0.4} roughness={0.55} />
+      <cylinderGeometry args={[1.05, 0.19, 1.15, 32, 1, true, Math.PI / 4, Math.PI * 1.5]} />
+      <meshStandardMaterial color={teal} metalness={0.4} roughness={0.55} side={DoubleSide} />
     </mesh>
     {[2.55, 4.55].map(y => <mesh key={y} position={[-11, y, -3]} rotation={[Math.PI / 2, 0, 0]}>
       <torusGeometry args={[1.06, 0.045, 6, 32]} /><meshStandardMaterial color={gold} />

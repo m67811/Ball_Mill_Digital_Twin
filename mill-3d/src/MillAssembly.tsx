@@ -184,7 +184,7 @@ export function MillAssembly({ isRunning, targetRpm, driveProfile, pumpOn, cutaw
   pumpOn: boolean
   driveProfile: DriveProfile
   onPhysicsStatus: (status: PhysicsStatus) => void
-  setup: MillSetup; telemetry: MillTelemetry | null; onTelemetry: (value: MillTelemetry) => void; readouts: boolean
+  setup: MillSetup; telemetry: MillTelemetry | null; onTelemetry: (value: MillTelemetry, elapsedSeconds: number) => void; readouts: boolean
   remote: RemoteModelState | null; remoteMode: boolean
   chartsEnabled: boolean; activeMetric?: ChartMetric; onChartOpen: OpenChart; onChartClose: CloseChart
 }) {
@@ -239,8 +239,9 @@ export function MillAssembly({ isRunning, targetRpm, driveProfile, pumpOn, cutaw
     if (input.current) input.current.rotation.x = -24 * angle
     telemetryElapsed.current += Math.min(delta, 0.1)
     if (telemetryElapsed.current >= 0.1) {
+      const elapsedSeconds = telemetryElapsed.current
       telemetryElapsed.current = 0
-      onTelemetry(state.telemetry())
+      onTelemetry(state.telemetry(), elapsedSeconds)
     }
   }, -1)
 

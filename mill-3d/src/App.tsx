@@ -3,6 +3,11 @@ import { Canvas } from '@react-three/fiber'
 import { WorkshopCamera, WorkshopScene, WorkshopLabels, WorkshopLabelTracking } from './WorkshopScene'
 import { plantViews } from './plantViews'
 import type { PlantView } from './plantViews'
+import { WorkshopDynamics } from './WorkshopDynamics'
+import { PlantPanel } from './PlantPanel'
+import type { PlantHistorySample } from './PlantPanel'
+import { createPlantProcess } from './plantProcess'
+import type { PlantAction, PlantSettings } from './plantProcess'
 import { MillAssembly } from './MillAssembly'
 import { assemblyLegend } from './assemblyParts'
 import { DEFAULT_DRIVE_PROFILE, DEFAULT_SETUP, validateDriveProfile } from './millPhysicsConfig'
@@ -65,6 +70,13 @@ export default function App() {
   const [panelOpen, setPanelOpen] = useState(false)
   const [signalsOpen, setSignalsOpen] = useState(false)
   const [graphsOpen, setGraphsOpen] = useState(false)
+  const [plantOpen, setPlantOpen] = useState(false)
+  const [plantSection, setPlantSection] = useState<'feed' | 'product'>('feed')
+  const [localPlantProcess] = useState(createPlantProcess)
+  const [localPlant, setLocalPlant] = useState(() => localPlantProcess.telemetry())
+  const [plantBusy, setPlantBusy] = useState(false)
+  const [plantError, setPlantError] = useState<string | null>(null)
+  const [plantHistory, setPlantHistory] = useState<{ source: string; samples: PlantHistorySample[] }>({ source: '', samples: [] })
   const [plantView, setPlantView] = useState<PlantView>(() => window.innerWidth <= 700 ? 'mill' : 'overview')
   const [cameraRevision, setCameraRevision] = useState(0)
   const [workshopVisible, setWorkshopVisible] = useState(true)
@@ -74,6 +86,7 @@ export default function App() {
     setPlantView(view)
     setCameraRevision(value => value + 1)
     if (view !== 'mill') setWorkshopVisible(true)
+    if (view === 'feed' || view === 'product') setPlantSection(view)
     setActiveChart(null)
   }
   const brakeHeld = plcMode ? Boolean(remoteModel?.telemetry.brakeHeld) : Boolean(telemetry?.brakeHeld && !localStopPending)
@@ -84,6 +97,37 @@ export default function App() {
     : physicsStatus === 'ready' && telemetry !== null
   const lastChartSample = chartSamples.at(-1)
   const chartDataAvailable = sourceAvailable && (!lastChartSample || chartClockMs - lastChartSample.timeMs < 2500)
+  const plantValue = plcMode ? remoteModel?.plant ?? null : localPlant
+  const plantAvailable = sourceAvailable && plantValue !== null
+  const recordPlant = useCallback((value: PlantHistorySample, source: string) => {
+    setPlantHistory(previous => {
+      const last = previous.samples.at(-1)
+      const reset = previous.source !== source || Boolean(last && value.timeS < last.timeS)
+      if (!reset && last && value.timeS - last.timeS < 0.4) return previous
+      return { source, samples: [...(reset ? [] : previous.samples).filter(sample => sample.timeS >= value.timeS - 150),
+        { timeS: value.timeS, feedFlowTph: value.feedFlowTph, productFlowTph: value.productFlowTph }] }
+    })
+  }, [])
+
+  function openPlantPanel() {
+    setPlantOpen(open => !open); setPanelOpen(false); setSignalsOpen(false); setGraphsOpen(false); setActiveChart(null)
+  }
+  async function changePlant(command: { settings: PlantSettings } | { action: PlantAction }) {
+    if (!plantAvailable || plantBusy) return
+    setPlantBusy(true); setPlantError(null)
+    try {
+      if (plcMode) {
+        const response = await fetch(`${MODEL_API}/plant`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(command), signal: AbortSignal.timeout(3000) })
+        const result = await response.json() as { error?: string }
+        if (!response.ok) throw new Error(result.error || 'Команда цеха не принята.')
+      } else {
+        if ('settings' in command) localPlantProcess.configure(command.settings)
+        else localPlantProcess.action(command.action)
+        setLocalPlant(localPlantProcess.telemetry())
+      }
+    } catch (error) { setPlantError(error instanceof Error ? error.message : 'Ошибка управления цехом.') }
+    finally { setPlantBusy(false) }
+  }
 
   const recordTelemetry = useCallback((next: MillTelemetry, source: 'local' | 'plc', currentSetup: MillSetup) => {
     const timeMs = performance.now()
@@ -138,6 +182,7 @@ export default function App() {
             recordTelemetry(value.telemetry, 'plc', value.setup)
           }
           setRemoteModel(value)
+          if (value.plant && value.ready && value.connected && value.lastWrite && Date.now() - value.lastWrite < 2500) recordPlant(value.plant, 'plc')
           setTelemetry(value.telemetry)
           setModelError(!value.ready ? (value.lastError || 'Запуск фоновой модели…')
             : !value.connected ? (value.lastError || 'Нет связи модели с ПЛК.')
@@ -159,7 +204,7 @@ export default function App() {
     void poll()
     const timer = window.setInterval(() => void poll(), 150)
     return () => { active = false; window.clearInterval(timer) }
-  }, [plcMode, recordTelemetry])
+  }, [plcMode, recordTelemetry, recordPlant])
 
   useEffect(() => () => { if (targetTimer.current !== null) window.clearTimeout(targetTimer.current) }, [])
 
@@ -232,10 +277,14 @@ export default function App() {
     finally { setPumpBusy(false) }
   }
 
-  function publishTelemetry(next: MillTelemetry) {
+  function publishTelemetry(next: MillTelemetry, elapsedSeconds: number) {
     if (!plcMode) {
       recordTelemetry(next, 'local', setup)
       setTelemetry(next)
+      localPlantProcess.advance(elapsedSeconds, next.rpm, localRunning)
+      const plant = localPlantProcess.telemetry()
+      setLocalPlant(plant)
+      recordPlant(plant, 'local')
       if (next.brakeHeld) setLocalStopPending(false)
     }
   }
@@ -277,6 +326,7 @@ export default function App() {
         </mesh>
         <gridHelper args={[60, 60, '#3b565f', '#293d45']} position={[0, -0.035, 0]} />
         {workshopVisible && <WorkshopScene />}
+        {workshopVisible && <WorkshopDynamics value={plantValue} available={plantAvailable} />}
         <MillAssembly isRunning={isRunning} targetRpm={targetRpm} driveProfile={driveProfile} pumpOn={localPumpOn}
           cutaway={cutaway} labels={labels} setup={setup} telemetry={telemetry}
           onTelemetry={publishTelemetry} readouts={readouts} onPhysicsStatus={setPhysicsStatus}
@@ -285,7 +335,7 @@ export default function App() {
         <WorkshopCamera view={plantView} revision={cameraRevision} />
         <WorkshopLabelTracking overlayRef={workshopLabels} />
       </Canvas>
-      <WorkshopLabels overlayRef={workshopLabels} view={plantView} visible={workshopVisible} />
+      <WorkshopLabels overlayRef={workshopLabels} view={plantView} visible={workshopVisible} value={plantValue} available={plantAvailable} />
       </div>
 
       <header className="scene-title">
@@ -298,23 +348,30 @@ export default function App() {
         <div className="plant-context-top"><span>ОБЗОР УЧАСТКА / {plantViews[plantView].number}</span><span className="context-mode">3D</span></div>
         <h2>{plantViews[plantView].title}</h2>
         <p>{plantViews[plantView].description}</p>
-        <small>{plantView === 'mill' ? 'Физическая модель · телеметрия' : 'Окружение — визуальная компоновка'}</small>
+        <small>{plantView === 'mill' ? 'Физическая модель · телеметрия' : 'Динамика материала · расчётные датчики'}</small>
+        {(plantView === 'feed' || plantView === 'product') && <button type="button" className="plant-context-action" onClick={openPlantPanel}>Датчики и управление ↗</button>}
       </section>
 
       <div className="scene-actions">
+        <button id="plant-toggle" className="tools-toggle" type="button" aria-expanded={plantOpen} aria-controls="plant-panel" aria-label="Датчики и управление цехом" onClick={openPlantPanel}>
+          <span aria-hidden="true">{plantOpen ? '×' : '◫'}</span>Цех
+        </button>
         <button id="graphs-toggle" className="tools-toggle graphs-toggle" type="button" aria-expanded={graphsOpen} aria-controls="mill-charts-panel"
-          onClick={() => { setGraphsOpen(open => !open); setPanelOpen(false); setSignalsOpen(false); setActiveChart(null); setChartClockMs(performance.now()) }}>
+          onClick={() => { setGraphsOpen(open => !open); setPlantOpen(false); setPanelOpen(false); setSignalsOpen(false); setActiveChart(null); setChartClockMs(performance.now()) }}>
           <span aria-hidden="true">{graphsOpen ? '×' : '⌁'}</span>{graphsOpen ? 'Скрыть графики' : 'Графики'}
         </button>
         <button id="signals-toggle" className="tools-toggle signals-toggle" type="button" aria-expanded={signalsOpen} aria-controls="plc-signals-panel"
-          onClick={() => { setSignalsOpen(open => !open); setPanelOpen(false); setGraphsOpen(false); setActiveChart(null) }}>
+          onClick={() => { setSignalsOpen(open => !open); setPlantOpen(false); setPanelOpen(false); setGraphsOpen(false); setActiveChart(null) }}>
           <span aria-hidden="true">{signalsOpen ? '×' : '↔'}</span>{signalsOpen ? 'Скрыть сигналы' : 'Сигналы ПЛК'}
         </button>
         <button className="tools-toggle" type="button" aria-expanded={panelOpen} aria-controls="mill-panel"
-          onClick={() => { setPanelOpen(open => !open); setSignalsOpen(false); setGraphsOpen(false); setActiveChart(null) }}>
+          onClick={() => { setPanelOpen(open => !open); setPlantOpen(false); setSignalsOpen(false); setGraphsOpen(false); setActiveChart(null) }}>
           <span aria-hidden="true">{panelOpen ? '×' : '☰'}</span>{panelOpen ? 'Скрыть панель' : 'Панель настроек'}
         </button>
       </div>
+      <PlantPanel open={plantOpen} onClose={() => setPlantOpen(false)} value={plantValue} available={plantAvailable} plcMode={plcMode} busy={plantBusy} error={plantError}
+        section={plantSection} onSection={section => selectPlantView(section)} onSettings={settings => void changePlant({ settings })} onAction={action => void changePlant({ action })}
+        history={plantHistory.source === (plcMode ? 'plc' : 'local') ? plantHistory.samples : []} />
       <ChartsPanel open={graphsOpen} samples={chartSamples} available={chartDataAvailable} plcMode={plcMode} onClose={() => setGraphsOpen(false)} />
       <PlcSignals status={plcStatus} open={signalsOpen} onClose={() => setSignalsOpen(false)} />
       <aside id="mill-panel" className="assembly-tools" aria-label="Настройки мельницы" hidden={!panelOpen}>

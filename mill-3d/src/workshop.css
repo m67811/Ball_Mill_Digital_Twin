@@ -2,7 +2,7 @@
 .workshop-shell { background: #11232d; }
 .scene-viewport { position: absolute; inset: 94px 0 102px; }
 .workshop-shell::before { content: ''; position: absolute; z-index: 35; inset: 0 0 auto; height: 94px; background: #10222c; border-bottom: 1px solid #54748350; pointer-events: none; }
-.workshop-shell .scene-title { top: 19px; left: 26px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; max-width: calc(100% - 465px); }
+.workshop-shell .scene-title { top: 19px; left: 26px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; max-width: calc(100% - 545px); }
 .workshop-shell .eyebrow { color: #8faeba; font-size: 9px; letter-spacing: .14em; }
 .eyebrow > span { margin: 0 8px; color: #5a7c89; }
 .workshop-shell .scene-title h1 { display: flex; align-items: center; gap: 15px; margin: 7px 0 5px; font-size: 24px; font-weight: 600; letter-spacing: -.04em; }
@@ -20,9 +20,11 @@
 .plant-context h2 { margin: 12px 0 8px; color: #e4eff1; font-size: 26px; font-weight: 400; letter-spacing: -.035em; }
 .plant-context p { margin: 0; color: #afc1c8; font-size: 11px; line-height: 1.65; text-wrap: pretty; }
 .plant-context small { display: inline-block; margin-top: 12px; color: #d3bc8e; font-size: 9px; padding-left: 8px; border-left: 2px solid #c0a771; }
+.plant-context-action { display: block; margin-top: 12px; padding: 7px 10px; border: 1px solid #699990; border-radius: 6px; background: #1c4348; color: #c9eee3; font-size: 10px; pointer-events: auto; }
 .plant-tag { display: grid; gap: 5px; padding: 9px 12px; border: 1px solid #769ca880; border-left: 2px solid #bda578; border-radius: 4px; background: #102933e8; white-space: nowrap; box-shadow: 0 6px 20px #07121b44; }
 .plant-tag b { color: #d8bd89; font: 600 8px/1.2 'Segoe UI', sans-serif; letter-spacing: .1em; }
 .plant-tag span { color: #d6e6e8; font: 11px/1.2 'Segoe UI', sans-serif; }
+.plant-tag small { color: #99d6bd; font: 10px/1.5 'Segoe UI', sans-serif; }
 .plant-labels { position: absolute; inset: 0; overflow: hidden; z-index: 16; pointer-events: none; }
 .plant-label-anchor { position: absolute; top: 0; left: 0; }
 .plant-label-anchor .plant-tag { transform: translate(-50%, -100%); }
@@ -45,6 +47,37 @@
 .process-copy strong { font-size: 12px; font-weight: 600; }
 .process-copy small { color: #92aeb8; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .process-arrow { margin-left: auto; padding-left: 4px; color: #839eac; }
+.plant-panel { width: min(420px, calc(100% - 48px)); }
+.plant-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px 16px; border-bottom: 1px solid #345149; }
+.plant-tabs button, .plant-operation-buttons button, .plant-rate-form button { min-height: 34px; padding: 8px; border: 1px solid #50786d; border-radius: 6px; background: #21433d; color: #d3e9e1; font-size: 11px; }
+.plant-tabs button[aria-pressed="true"] { background: #2b6051; border-color: #80caae; }
+.plant-source { margin: 0 0 12px; color: #9fc6b8; font-size: 10px; line-height: 1.5; }
+.plant-level-card { display: grid; gap: 9px; padding: 14px; border: 1px solid #496d68; border-radius: 9px; background: #1b3b3f; }
+.plant-level-card > span { color: #b6cecc; font-size: 11px; }
+.plant-level-card strong { color: #e5e8d6; font-size: 30px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.plant-level-card strong small { font-size: 12px; }
+.plant-level-card > small { color: #9ebbb3; font-size: 10px; }
+.plant-level-track { height: 6px; overflow: hidden; border-radius: 4px; background: #102b33; }
+.plant-level-track i { display: block; height: 100%; background: #7ad1b0; transition: width .2s linear; }
+.plant-process-status { min-height: 30px; margin: 12px 0 8px; color: #e4c38d; font-size: 11px; line-height: 1.5; }
+.plant-operation-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.plant-operation-buttons button[aria-pressed="false"] { background: #543b35; border-color: #9a7462; }
+.plant-rate-form { margin: 14px 0; }
+.plant-rate-form label { display: block; margin-bottom: 6px; color: #a5bfb7; font-size: 11px; }
+.plant-rate-form > div { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.plant-rate-form input { min-width: 0; width: 100%; padding: 8px; border: 1px solid #57776b; border-radius: 6px; background: #18363b; color: #e1f1e9; font-size: 12px; }
+.plant-sensors { display: grid; margin-top: 14px; }
+.plant-sensor-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid #41605766; }
+.plant-sensor-row > span { display: grid; gap: 4px; min-width: 0; color: #a6c1bc; font-size: 10px; }
+.plant-sensor-row code { color: #85b6c3; font-size: 9px; }
+.plant-sensor-row strong { color: #deecdf; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.plant-sensor-row small { color: #9ab4ad; font-size: 10px; }
+.sensor-warning, .sensor-warning strong { color: #e8b184; }
+.plant-trend { margin-top: 18px; padding: 12px; border: 1px solid #496b61; border-radius: 7px; background: #102f34; }
+.plant-trend > div { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; color: #bfd6cb; }
+.plant-trend > div span { color: #88a99e; font-size: 9px; }
+.plant-trend svg { display: block; width: 100%; height: 100px; margin-top: 12px; }
+.plant-trend small { display: flex; justify-content: space-between; color: #8caaa2; font-size: 9px; }
 @media (max-width: 1100px) {
   .title-line-id { display: none; }
   .workshop-shell .scene-title h1 { font-size: 21px; }
@@ -62,12 +95,14 @@
   .workshop-shell .scene-title h1 { margin: 6px 0 0; font-size: 19px; }
   .workshop-shell .scene-actions { top: 67px; left: 12px; right: 12px; gap: 5px; }
   .workshop-shell .tools-toggle { min-height: 37px; font-size: 10px; padding: 8px 5px; }
+  .workshop-shell .tools-toggle > span { display: none; }
   .workshop-shell .assembly-tools { top: 122px; left: 12px; right: 12px; width: auto; max-height: calc(100dvh - 211px); }
   .workshop-shell:has(.assembly-tools:not([hidden])) .scene-controls { display: none; }
   .plant-context { top: 129px; left: 14px; width: calc(100% - 28px); }
   .plant-context-top, .plant-context p { display: none; }
   .plant-context h2 { margin: 0; font-size: 18px; }
   .plant-context small { margin-top: 5px; font-size: 8px; }
+  .plant-context-action { position: absolute; top: 0; right: 0; max-width: 50%; margin-top: 0; padding: 5px 7px; font-size: 9px; }
   .workshop-shell .scene-controls { bottom: 91px; left: 12px; right: 12px; width: auto; max-height: min(34dvh, 230px); padding: 11px 13px; gap: 8px; }
   .workshop-shell .control-heading { padding-bottom: 7px; font-size: 9px; }
   .workshop-shell .rpm-reading strong { font-size: 19px; }
@@ -80,6 +115,7 @@
   .plant-tag { padding: 5px 7px; gap: 3px; }
   .plant-tag span { font-size: 9px; }
   .plant-tag b { font-size: 7px; }
+  .plant-tag small { font-size: 8px; }
   .plant-context:has(~ .assembly-tools:not([hidden])) { visibility: hidden; }
 }
 @media (max-height: 650px) and (min-width: 701px) {

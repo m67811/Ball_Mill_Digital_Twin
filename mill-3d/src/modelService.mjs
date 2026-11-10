@@ -3,12 +3,14 @@ import http from 'node:http'
 import { performance } from 'node:perf_hooks'
 import { createGrindingSimulation } from './grindingPhysics.ts'
 import { DEFAULT_DRIVE_PROFILE, DEFAULT_SETUP, setupSummary, validateDriveProfile, validateSetup } from './millPhysicsConfig.ts'
+import { createPlantProcess } from './plantProcess.ts'
 
 const api = process.env.MILL_PLC_API || 'http://127.0.0.1:8765/api/plc'
 const port = Number(process.env.MILL_MODEL_PORT || 8766)
 const allowedOrigins = new Set(['http://localhost:5173', 'http://127.0.0.1:5173'])
 const parentPid = Number(process.argv[2])
 let simulation = await createGrindingSimulation(DEFAULT_SETUP)
+let plant = createPlantProcess()
 let setup = { ...DEFAULT_SETUP }
 let targetRpm = 12
 let driveProfile = { ...DEFAULT_DRIVE_PROFILE }
@@ -27,7 +29,11 @@ const modelTimer = setInterval(() => {
   const now = performance.now()
   const elapsed = Math.max(0, (now - lastTick) / 1000)
   lastTick = now
-  if (!changingSetup) simulation.advance(elapsed, motorOn && connected, targetRpm, driveProfile, pumpOn)
+  if (!changingSetup) {
+    simulation.advance(elapsed, motorOn && connected, targetRpm, driveProfile, pumpOn)
+    plant.advance(elapsed, simulation.telemetry().rpm, motorOn,
+      Boolean(seeded && connected && lastWrite && Date.now() - lastWrite < 2500))
+  }
 }, 25)
 
 let exchanging = false
@@ -53,6 +59,7 @@ const exchangeTimer = setInterval(async () => {
         const previous = simulation
         simulation = await createGrindingSimulation(setup)
         previous.dispose()
+        plant = createPlantProcess()
         seeded = false
       } finally { changingSetup = false; lastTick = performance.now() }
     }
@@ -109,17 +116,23 @@ const server = http.createServer(async (req, res) => {
       return reply(req, res, 200, {
         ready: seeded && !changingSetup, connected, lastWrite, lastError, targetRpm, driveProfile, plcControl,
         setup, radius: simulation.radius, angleRad: simulation.angle,
-        telemetry: simulation.telemetry(), positions: Array.from(simulation.positions),
+        telemetry: simulation.telemetry(), plant: plant.telemetry(), positions: Array.from(simulation.positions),
       })
     }
-    if (req.method === 'POST' && (req.url === '/api/model/target' || req.url === '/api/model/setup' || req.url === '/api/model/drive-profile' || req.url === '/api/model/pump')) {
+    if (req.method === 'POST' && (req.url === '/api/model/target' || req.url === '/api/model/setup' || req.url === '/api/model/drive-profile' || req.url === '/api/model/pump' || req.url === '/api/model/plant')) {
       let body = ''
       for await (const chunk of req) {
         body += chunk
         if (body.length > 4096) throw new Error('Слишком большой запрос')
       }
       const data = JSON.parse(body)
-      if (req.url === '/api/model/pump') {
+      if (req.url === '/api/model/plant') {
+        if (!seeded || !connected || !lastWrite || Date.now() - lastWrite >= 2500) throw new Error('Нет свежей связи с мельницей.')
+        if (data.settings && data.action) throw new Error('Выберите настройку или действие.')
+        if (data.settings) plant.configure(data.settings)
+        else if (data.action === 'refill' || data.action === 'ship') plant.action(data.action)
+        else throw new Error('Неизвестная команда цеха.')
+      } else if (req.url === '/api/model/pump') {
         if (plcControl.enabled) throw new Error('Насосом управляет DB103; измените команду в ПЛК.')
         if (typeof data.pumpOn !== 'boolean') throw new Error('Ожидается логическое состояние насоса.')
         pumpOn = data.pumpOn

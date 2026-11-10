@@ -49,6 +49,18 @@ test('background physics keeps updating the PLC without a browser and accepts a 
     assert.ok(writes - previousWrites >= 8, 'PLC is updated repeatedly without a browser')
     assert.ok(traveled > 40 && traveled < 330, `angle advances: ${traveled}`)
     assert.ok(second.telemetry.rpm > 5, 'rotor continues to turn')
+    assert.ok(second.plant.timeS > first.plant.timeS, 'bulk process advances without a browser')
+    assert.ok(second.plant.feedMassKg < first.plant.feedMassKg)
+    assert.ok(second.plant.feedDistanceM > first.plant.feedDistanceM)
+    const plantSettings = { feedEnabled: false, productEnabled: true, feedRateTph: 18 }
+    const plantResponse = await fetch(`${endpoint}/plant`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settings: plantSettings }) })
+    assert.equal(plantResponse.status, 200)
+    assert.deepEqual((await state()).plant.settings, plantSettings)
+    const badPlant = await fetch(`${endpoint}/plant`, { method: 'POST', body: JSON.stringify({ settings: { ...plantSettings, feedRateTph: 100 } }) })
+    assert.equal(badPlant.status, 400)
+    const beforeRefill = (await state()).plant.feedMassKg
+    assert.equal((await fetch(`${endpoint}/plant`, { method: 'POST', body: JSON.stringify({ action: 'refill' }) })).status, 200)
+    assert.ok((await state()).plant.feedMassKg > beforeRefill + 1900)
     const pumpResponse = await fetch(`${endpoint}/pump`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pumpOn: true }),
     })
@@ -110,6 +122,7 @@ test('background physics keeps updating the PLC without a browser and accepts a 
     }
     assert.ok(Math.abs(reconnected.telemetry.angleDeg - 77) < .1, 'new PLC seeds a fresh model from its own state')
     assert.equal(reconnected.telemetry.rpm, 0)
+    assert.equal(reconnected.plant.feedMassKg, 4800, 'new PLC connection resets the bulk process')
     connectionId++
     last = { speedRpm: 200, angleDeg: 45 }
     let invalidSeed
