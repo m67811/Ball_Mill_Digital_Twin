@@ -274,10 +274,13 @@ export default function App() {
         <p>Венцовый привод · цапфовые опоры · загрузка</p>
       </header>
 
-      <button className="tools-toggle" type="button" aria-expanded={panelOpen} aria-controls="mill-panel"
-        onClick={() => setPanelOpen(open => !open)}>
-        <span aria-hidden="true">{panelOpen ? '×' : '☰'}</span>{panelOpen ? 'Скрыть панель' : 'Панель настроек'}
-      </button>
+      <div className="scene-actions">
+        <PlcSignals status={plcStatus} />
+        <button className="tools-toggle" type="button" aria-expanded={panelOpen} aria-controls="mill-panel"
+          onClick={() => setPanelOpen(open => !open)}>
+          <span aria-hidden="true">{panelOpen ? '×' : '☰'}</span>{panelOpen ? 'Скрыть панель' : 'Панель настроек'}
+        </button>
+      </div>
       <aside id="mill-panel" className="assembly-tools" aria-label="Настройки мельницы" hidden={!panelOpen}>
         <div className="panel-top">
           <div><span className="panel-kicker">МЕЛЬНИЦА</span><h2>Панель настроек</h2></div>
@@ -294,7 +297,6 @@ export default function App() {
         </nav>
         <div className="panel-content">
           <section aria-label="Подключение ПЛК" hidden={activePanel !== 'plc'}>
-            <PlcSignals status={plcStatus} />
             <PlcConnection onStatus={handlePlcStatus} />
             {plcMode && <p className={'model-status' + (modelError ? ' problem' : '')} role="status">
               {modelError || (remoteModel?.ready ? 'Фоновый расчёт активен · данные передаются в DB100' : 'Запуск фонового расчёта…')}

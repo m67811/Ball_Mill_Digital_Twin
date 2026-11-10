@@ -22,7 +22,8 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .scene-title p { margin: 0; color: #a4bab8; font-size: 11px; line-height: 1.4; }
 .scene-hint { position: absolute; z-index: 20; bottom: 14px; left: 50%; transform: translateX(-50%); padding: 7px 10px; border-radius: 7px; background: #102125d9; color: #a6bdb8; font-size: 10px; pointer-events: none; }
 
-.tools-toggle { position: absolute; z-index: 52; top: 20px; right: 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; max-width: calc(100% - 24px); padding: 8px 12px; border: 1px solid #4d716b; border-radius: 8px; background: #173236ed; color: #e3f2ec; font-size: 12px; font-weight: 600; box-shadow: 0 5px 18px #0004; }
+.scene-actions { position: absolute; z-index: 52; top: 20px; right: 20px; display: flex; gap: 8px; max-width: calc(100% - 24px); }
+.tools-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; min-width: 0; padding: 8px 12px; border: 1px solid #4d716b; border-radius: 8px; background: #173236ed; color: #e3f2ec; font-size: 12px; font-weight: 600; box-shadow: 0 5px 18px #0004; }
 .tools-toggle span { font-size: 17px; line-height: 1; }
 .tools-toggle:hover { background: #224740; }
 .assembly-tools { position: absolute; z-index: 50; top: 70px; right: 20px; display: flex; flex-direction: column; width: min(350px, calc(100% - 40px)); max-height: calc(100dvh - 88px); min-width: 0; min-height: 0; overflow: hidden; border: 1px solid #425e5a; border-radius: 12px; background: rgba(13,28,32,.97); color: #c1d5d0; box-shadow: 0 16px 46px #0007; }
@@ -65,12 +66,10 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .model-status { margin: 12px 0 0; padding: 9px 10px; border: 1px solid #416958; border-radius: 7px; color: #a8e4c8; font-size: 11px; line-height: 1.4; }
 .model-status.problem { border-color: #8b6652; color: #ffc19f; }
 
-.signal-open { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 16px; padding: 12px; border: 1px solid #41615a; border-radius: 9px; background: #183632; color: #dff4eb; text-align: left; }
-.signal-open:hover { background: #21483f; }
-.signal-open > span:first-child, .signal-group > header > span { display: grid; gap: 4px; min-width: 0; }
-.signal-open strong, .signal-group > header strong { font-size: 12px; }
-.signal-open small, .signal-group > header small { color: #91aaa2; font-size: 10px; font-weight: 400; }
-.signal-open > span:last-child { color: #8bd8b9; font-size: 18px; }
+.signals-toggle { border-color: #639e88; background: #23473c; }
+.signal-group > header > span { display: grid; gap: 4px; min-width: 0; }
+.signal-group > header strong { font-size: 12px; }
+.signal-group > header small { color: #91aaa2; font-size: 10px; font-weight: 400; }
 .signal-overlay { position: fixed; z-index: 200; inset: 0; display: grid; place-items: center; padding: 20px; background: #081215c9; backdrop-filter: blur(5px); }
 .signal-dialog { display: flex; flex-direction: column; width: min(940px, 100%); max-height: min(860px, calc(100dvh - 40px)); min-height: 0; overflow: hidden; border: 1px solid #4c7367; border-radius: 14px; background: #102326; color: #dcece5; box-shadow: 0 24px 70px #000a; }
 .signal-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 22px 26px 16px; }
@@ -209,12 +208,13 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .mill-readout::after { content: ''; position: absolute; top: 100%; left: 50%; height: 12px; border-left: 1px solid #86bfb1; }
 
 @media (max-width: 700px) {
-  .scene-title { top: 12px; left: 12px; max-width: calc(100% - 160px); padding: 9px 11px; }
+  .scene-title { top: 12px; left: 12px; max-width: calc(100% - 24px); padding: 9px 11px; }
   .scene-title h1 { overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
   .scene-title p { display: none; }
   .eyebrow { font-size: 8px; letter-spacing: .07em; }
-  .tools-toggle { top: 12px; right: 12px; min-height: 38px; padding: 8px 10px; font-size: 11px; }
-  .assembly-tools { top: 64px; right: 12px; left: 12px; width: auto; max-height: calc(57dvh - 82px); }
+  .scene-actions { top: 70px; right: 12px; left: 12px; max-width: none; }
+  .tools-toggle { flex: 1; min-height: 38px; padding: 8px 10px; font-size: 11px; }
+  .assembly-tools { top: 118px; right: 12px; left: 12px; width: auto; max-height: calc(57dvh - 136px); }
   .panel-top { padding: 12px 14px 10px; }
   .panel-top h2 { font-size: 15px; }
   .panel-content { padding: 12px 14px; }
@@ -229,7 +229,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
   .assembly-callout { font-size: 9px; }
 }
 @media (max-width: 700px) and (max-height: 520px) {
-  .assembly-tools { max-height: calc(58dvh - 82px); }
+  .assembly-tools { max-height: max(90px, calc(58dvh - 136px)); }
   .scene-controls { max-height: 42dvh; }
 }
 @media (max-width: 360px) {

@@ -114,8 +114,8 @@ export function PlcSignals({ status }: { status: PlcStatus | null }) {
   }
 
   return <>
-    <button ref={trigger} type="button" className="signal-open" onClick={() => setOpen(true)}>
-      <span><strong>Карта сигналов ПЛК</strong><small>Открыть список и поиск</small></span><span aria-hidden="true">↗</span>
+    <button ref={trigger} type="button" className="tools-toggle signals-toggle" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+      <span aria-hidden="true">↔</span>Сигналы ПЛК
     </button>
     {open && createPortal(<div className="signal-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false) }}>
       <div className="signal-dialog" ref={dialog} role="dialog" aria-modal="true" aria-labelledby="signals-title" onKeyDown={onKeyDown}>
