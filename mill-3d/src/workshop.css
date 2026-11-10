@@ -1,0 +1,97 @@
+/* Workshop shell: persistent navigation, compact operation card, modeless inspectors. */
+.workshop-shell { background: #11232d; }
+.scene-viewport { position: absolute; inset: 94px 0 102px; }
+.workshop-shell::before { content: ''; position: absolute; z-index: 35; inset: 0 0 auto; height: 94px; background: #10222c; border-bottom: 1px solid #54748350; pointer-events: none; }
+.workshop-shell .scene-title { top: 19px; left: 26px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; max-width: calc(100% - 465px); }
+.workshop-shell .eyebrow { color: #8faeba; font-size: 9px; letter-spacing: .14em; }
+.eyebrow > span { margin: 0 8px; color: #5a7c89; }
+.workshop-shell .scene-title h1 { display: flex; align-items: center; gap: 15px; margin: 7px 0 5px; font-size: 24px; font-weight: 600; letter-spacing: -.04em; }
+.title-line-id { padding: 4px 6px; border: 1px solid #658c904f; border-radius: 4px; color: #8ab4b9; font-size: 8px; letter-spacing: .12em; white-space: nowrap; }
+.workshop-shell .scene-title p { color: #95acb6; font-size: 10px; }
+.scene-title p span { margin: 0 6px; color: #caac72; }
+.workshop-shell .scene-actions { top: 28px; right: 24px; }
+.workshop-shell .tools-toggle { min-height: 40px; background: #1d3541; border-color: #496573; box-shadow: none; color: #c4d6df; }
+.workshop-shell .tools-toggle:hover { background: #284a55; }
+.workshop-shell .tools-toggle[aria-expanded="true"] { border-color: #74c4b8; background: #22494c; color: #c7f5e9; }
+.workshop-shell .assembly-tools { top: 110px; right: 24px; max-height: calc(100dvh - 216px); background: #122933f5; border-color: #4f6b78; box-shadow: 0 16px 44px #07141b66; }
+.plant-context { position: absolute; z-index: 32; top: 119px; left: 26px; width: 268px; pointer-events: none; }
+.plant-context-top { display: flex; align-items: center; gap: 12px; color: #8cabb7; font-size: 9px; letter-spacing: .1em; }
+.context-mode { border: 1px solid #607f8a; padding: 3px 5px; border-radius: 4px; color: #a7c5d0; }
+.plant-context h2 { margin: 12px 0 8px; color: #e4eff1; font-size: 26px; font-weight: 400; letter-spacing: -.035em; }
+.plant-context p { margin: 0; color: #afc1c8; font-size: 11px; line-height: 1.65; text-wrap: pretty; }
+.plant-context small { display: inline-block; margin-top: 12px; color: #d3bc8e; font-size: 9px; padding-left: 8px; border-left: 2px solid #c0a771; }
+.plant-tag { display: grid; gap: 5px; padding: 9px 12px; border: 1px solid #769ca880; border-left: 2px solid #bda578; border-radius: 4px; background: #102933e8; white-space: nowrap; box-shadow: 0 6px 20px #07121b44; }
+.plant-tag b { color: #d8bd89; font: 600 8px/1.2 'Segoe UI', sans-serif; letter-spacing: .1em; }
+.plant-tag span { color: #d6e6e8; font: 11px/1.2 'Segoe UI', sans-serif; }
+.plant-labels { position: absolute; inset: 0; overflow: hidden; z-index: 16; pointer-events: none; }
+.plant-label-anchor { position: absolute; top: 0; left: 0; }
+.plant-label-anchor .plant-tag { transform: translate(-50%, -100%); }
+.scene-viewport:not([data-view="mill"]) .mill-readout,
+.scene-viewport:not([data-view="mill"]) .assembly-callout { display: none; }
+.workshop-shell .scene-controls { bottom: 112px; left: 26px; width: 300px; padding: 16px; gap: 12px; max-height: calc(100dvh - 400px); border-color: #55727e; background: #112a35f5; box-shadow: 0 12px 30px #06151c55; }
+.controls-expand { padding: 2px 0; border: 0; background: transparent; color: #9dbcc6; font-size: 10px; text-align: left; }
+.controls-expand:hover { color: #e0f4f2; }
+.workshop-shell .control-heading { color: #9cb9c4; letter-spacing: .09em; }
+.workshop-shell .local-badge { border-color: #547985; background: #1d3d47; color: #a6d7d7; }
+.workshop-shell .button-start { background: #80cbb5; }
+.workshop-shell .button-stop { background: #613c3c; }
+.workshop-shell .scene-hint { bottom: 108px; left: 55%; background: #10232cb5; color: #91aeb9; font-size: 9px; white-space: nowrap; }
+.process-navigation { position: absolute; z-index: 45; left: 24px; right: 24px; bottom: 20px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 7px; border: 1px solid #49677280; border-radius: 13px; background: #102630f5; }
+.process-navigation button { display: flex; align-items: center; gap: 13px; min-width: 0; min-height: 58px; padding: 9px 14px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #9db4be; text-align: left; transition: background .15s; }
+.process-navigation button:hover { background: #213c48; }
+.process-navigation button[aria-pressed="true"] { border-color: #658d91; background: #27494f; color: #e2eeeb; }
+.process-number { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px; border: 1px solid #72909560; border-radius: 6px; font-size: 10px; color: #c4ad82; }
+.process-copy { display: grid; min-width: 0; gap: 4px; }
+.process-copy strong { font-size: 12px; font-weight: 600; }
+.process-copy small { color: #92aeb8; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.process-arrow { margin-left: auto; padding-left: 4px; color: #839eac; }
+@media (max-width: 1100px) {
+  .title-line-id { display: none; }
+  .workshop-shell .scene-title h1 { font-size: 21px; }
+  .workshop-shell .eyebrow { letter-spacing: .03em; font-size: 8px; }
+  .plant-context { width: 220px; }
+  .plant-context p { font-size: 10px; }
+  .process-navigation button { gap: 8px; padding: 8px; }
+  .process-arrow { display: none; }
+  .workshop-shell .scene-hint { display: none; }
+}
+@media (max-width: 700px) {
+  .workshop-shell::before { height: 115px; }
+  .scene-viewport { inset: 115px 0 84px; }
+  .workshop-shell .scene-title { top: 12px; left: 14px; max-width: calc(100% - 28px); }
+  .workshop-shell .scene-title h1 { margin: 6px 0 0; font-size: 19px; }
+  .workshop-shell .scene-actions { top: 67px; left: 12px; right: 12px; gap: 5px; }
+  .workshop-shell .tools-toggle { min-height: 37px; font-size: 10px; padding: 8px 5px; }
+  .workshop-shell .assembly-tools { top: 122px; left: 12px; right: 12px; width: auto; max-height: calc(100dvh - 211px); }
+  .workshop-shell:has(.assembly-tools:not([hidden])) .scene-controls { display: none; }
+  .plant-context { top: 129px; left: 14px; width: calc(100% - 28px); }
+  .plant-context-top, .plant-context p { display: none; }
+  .plant-context h2 { margin: 0; font-size: 18px; }
+  .plant-context small { margin-top: 5px; font-size: 8px; }
+  .workshop-shell .scene-controls { bottom: 91px; left: 12px; right: 12px; width: auto; max-height: min(34dvh, 230px); padding: 11px 13px; gap: 8px; }
+  .workshop-shell .control-heading { padding-bottom: 7px; font-size: 9px; }
+  .workshop-shell .rpm-reading strong { font-size: 19px; }
+  .workshop-shell .control-buttons button { min-height: 34px; padding: 7px; }
+  .process-navigation { left: 12px; right: 12px; bottom: 10px; gap: 3px; padding: 4px; border-radius: 9px; }
+  .process-navigation button { flex-direction: column; gap: 4px; min-height: 61px; padding: 6px 2px; text-align: center; }
+  .process-number { width: auto; height: auto; flex: 0 0 auto; border: 0; font-size: 9px; }
+  .process-copy strong { font-size: 10px; font-weight: 500; }
+  .process-copy small { display: none; }
+  .plant-tag { padding: 5px 7px; gap: 3px; }
+  .plant-tag span { font-size: 9px; }
+  .plant-tag b { font-size: 7px; }
+  .plant-context:has(~ .assembly-tools:not([hidden])) { visibility: hidden; }
+}
+@media (max-height: 650px) and (min-width: 701px) {
+  .plant-context p, .plant-context small { display: none; }
+  .workshop-shell .scene-controls { max-height: calc(100dvh - 290px); }
+}
+@media (max-height: 520px) and (min-width: 701px) {
+  .workshop-shell .scene-controls { max-height: calc(100dvh - 220px); }
+  .workshop-shell .assembly-tools { max-height: calc(100dvh - 216px); }
+  .plant-context { top: 106px; }
+  .plant-context-top { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .process-navigation button { transition: none; }
+}

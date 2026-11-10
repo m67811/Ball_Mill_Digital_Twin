@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { OrbitControls } from '@react-three/drei'
+import { WorkshopCamera, WorkshopScene, WorkshopLabels, WorkshopLabelTracking } from './WorkshopScene'
+import { plantViews } from './plantViews'
+import type { PlantView } from './plantViews'
 import { MillAssembly } from './MillAssembly'
 import { assemblyLegend } from './assemblyParts'
 import { DEFAULT_DRIVE_PROFILE, DEFAULT_SETUP, validateDriveProfile } from './millPhysicsConfig'
@@ -48,7 +50,7 @@ export default function App() {
   const [driveProfileError, setDriveProfileError] = useState<string | null>(null)
   const [setup, setSetup] = useState<MillSetup>({ ...DEFAULT_SETUP })
   const [telemetry, setTelemetry] = useState<MillTelemetry | null>(null)
-  const [readouts, setReadouts] = useState(true)
+  const [readouts, setReadouts] = useState(() => window.innerWidth > 700)
   const [chartsEnabled, setChartsEnabled] = useState(false)
   const [activeChart, setActiveChart] = useState<ChartSelection | null>(null)
   const [chartClockMs, setChartClockMs] = useState(0)
@@ -60,9 +62,20 @@ export default function App() {
   const [remoteModel, setRemoteModel] = useState<RemoteModelState | null>(null)
   const [modelError, setModelError] = useState<string | null>(null)
   const [activePanel, setActivePanel] = useState<'plc' | 'load' | 'drive' | 'monitor' | 'view'>('plc')
-  const [panelOpen, setPanelOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 700)
+  const [panelOpen, setPanelOpen] = useState(false)
   const [signalsOpen, setSignalsOpen] = useState(false)
   const [graphsOpen, setGraphsOpen] = useState(false)
+  const [plantView, setPlantView] = useState<PlantView>(() => window.innerWidth <= 700 ? 'mill' : 'overview')
+  const [cameraRevision, setCameraRevision] = useState(0)
+  const [workshopVisible, setWorkshopVisible] = useState(true)
+  const workshopLabels = useRef<HTMLDivElement>(null)
+  const [controlsExpanded, setControlsExpanded] = useState(false)
+  function selectPlantView(view: PlantView) {
+    setPlantView(view)
+    setCameraRevision(value => value + 1)
+    if (view !== 'mill') setWorkshopVisible(true)
+    setActiveChart(null)
+  }
   const brakeHeld = plcMode ? Boolean(remoteModel?.telemetry.brakeHeld) : Boolean(telemetry?.brakeHeld && !localStopPending)
   const historyKey = `${plcMode ? 'plc' : 'local'}:${JSON.stringify(setup)}`
   const chartSamples = history.key === historyKey ? history.samples : []
@@ -244,38 +257,49 @@ export default function App() {
   }
 
   return (
-    <main className="app-shell">
-      <Canvas shadows camera={{ position: [7.6, 5.6, 10.2], fov: 40 }}
-        dpr={[1, 2]} gl={{ localClippingEnabled: true }}>
-        <color attach="background" args={['#101c22']} />
-        <fog attach="fog" args={['#101c22', 22, 40]} />
+    <main className="app-shell workshop-shell">
+      <div className="scene-viewport" data-view={plantView} aria-label="Трёхмерная модель цеха">
+      <Canvas shadows camera={{ position: [17, 15, 25], fov: 40, far: 160 }}
+        dpr={[1, 1.5]} gl={{ localClippingEnabled: true }}>
+        <color attach="background" args={['#172a34']} />
+        <fog attach="fog" args={['#172a34', 65, 130]} />
         <hemisphereLight args={['#d5e6ec', '#35443f', 1.1]} />
-        <directionalLight position={[5, 10, 7]} intensity={2.4} castShadow
+        <directionalLight position={[5, 16, 9]} intensity={2.6} castShadow
           shadow-mapSize-width={2048} shadow-mapSize-height={2048}
-          shadow-camera-left={-11} shadow-camera-right={11}
-          shadow-camera-top={10} shadow-camera-bottom={-10}
-          shadow-camera-near={0.5} shadow-camera-far={35} shadow-normalBias={0.025} />
+          shadow-camera-left={-19} shadow-camera-right={19}
+          shadow-camera-top={15} shadow-camera-bottom={-15}
+          shadow-camera-near={0.5} shadow-camera-far={50} shadow-normalBias={0.025} />
         <directionalLight position={[-5, 5, -6]} color="#7dc5c2" intensity={1.1} />
         <directionalLight position={[1, 3, -8]} color="#e1b477" intensity={0.45} />
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.03, 0]} receiveShadow>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]} receiveShadow>
           <planeGeometry args={[200, 200]} />
           <meshStandardMaterial color="#202c30" roughness={0.94} />
         </mesh>
-        <gridHelper args={[28, 28, '#465c5e', '#2b3b3d']} />
+        <gridHelper args={[60, 60, '#3b565f', '#293d45']} position={[0, -0.035, 0]} />
+        {workshopVisible && <WorkshopScene />}
         <MillAssembly isRunning={isRunning} targetRpm={targetRpm} driveProfile={driveProfile} pumpOn={localPumpOn}
           cutaway={cutaway} labels={labels} setup={setup} telemetry={telemetry}
           onTelemetry={publishTelemetry} readouts={readouts} onPhysicsStatus={setPhysicsStatus}
           remote={remoteModel} remoteMode={plcMode} chartsEnabled={chartsEnabled} activeMetric={activeChart?.metric}
           onChartOpen={openChart} onChartClose={closeChart} />
-        <OrbitControls target={[-0.9, 1.55, 0.45]} minDistance={5} maxDistance={23}
-          maxPolarAngle={Math.PI / 2 - 0.04} enableDamping />
+        <WorkshopCamera view={plantView} revision={cameraRevision} />
+        <WorkshopLabelTracking overlayRef={workshopLabels} />
       </Canvas>
+      <WorkshopLabels overlayRef={workshopLabels} view={plantView} visible={workshopVisible} />
+      </div>
 
       <header className="scene-title">
-        <div className="eyebrow">УЧЕБНЫЙ ЦИФРОВОЙ ДВОЙНИК</div>
-        <h1>Шаровая мельница</h1>
-        <p>Венцовый привод · цапфовые опоры · загрузка</p>
+        <div className="eyebrow">MILL LAB <span>/</span> УЧЕБНЫЙ ЦИФРОВОЙ ДВОЙНИК</div>
+        <h1>Цех измельчения<span className="title-line-id">ЛИНИЯ 01</span></h1>
+        <p>Подача сырья <span>→</span> Шаровая мельница <span>→</span> Готовый продукт</p>
       </header>
+
+      <section className="plant-context" aria-label="Выбранный участок">
+        <div className="plant-context-top"><span>ОБЗОР УЧАСТКА / {plantViews[plantView].number}</span><span className="context-mode">3D</span></div>
+        <h2>{plantViews[plantView].title}</h2>
+        <p>{plantViews[plantView].description}</p>
+        <small>{plantView === 'mill' ? 'Физическая модель · телеметрия' : 'Окружение — визуальная компоновка'}</small>
+      </section>
 
       <div className="scene-actions">
         <button id="graphs-toggle" className="tools-toggle graphs-toggle" type="button" aria-expanded={graphsOpen} aria-controls="mill-charts-panel"
@@ -339,6 +363,7 @@ export default function App() {
           <section aria-label="Вид и конструкция" hidden={activePanel !== 'view'}>
             <div className="section-heading"><h3>Отображение модели</h3><p>Выберите, что показывать на сцене.</p></div>
             <div className="view-switches">
+              <button type="button" aria-pressed={workshopVisible} onClick={() => { setWorkshopVisible(!workshopVisible); selectPlantView('mill') }}>Оборудование цеха</button>
               <button type="button" aria-pressed={cutaway} onClick={() => setCutaway(!cutaway)}>Разрез барабана</button>
               <button type="button" aria-pressed={labels} onClick={() => setLabels(!labels)}>Подписи узлов</button>
               <button type="button" aria-pressed={readouts} onClick={() => { setReadouts(!readouts); setActiveChart(null) }}>Параметры на узлах</button>
@@ -359,7 +384,7 @@ export default function App() {
 
       <div className="scene-controls">
         <div className="control-heading">
-          <span>ПАНЕЛЬ УПРАВЛЕНИЯ</span><span className="local-badge">{plcMode ? (plcConnected ? 'ПЛК' : 'ПЛК · НЕТ СВЯЗИ') : 'ЛОКАЛЬНО'}</span>
+          <span>МЕЛЬНИЦА / M-01</span><span className="local-badge">{plcMode ? (plcConnected ? 'ПЛК' : 'ПЛК · НЕТ СВЯЗИ') : 'ЛОКАЛЬНО'}</span>
         </div>
         <div className="control-summary">
           <div className="machine-status">
@@ -374,7 +399,7 @@ export default function App() {
         </div>
         {telemetry?.limited && <p className="torque-warning" role="status">Достигнут предел момента. Привод может не выйти на заданную скорость.</p>}
         {plcMode && modelError && <p className="torque-warning" role="status">{modelError}</p>}
-        <div className="speed-setting">
+        <div id="quick-speed-setting" className="speed-setting" hidden={!controlsExpanded}>
           <label htmlFor="target-rpm"><span>Скорость модели</span><strong>{targetRpm} об/мин</strong></label>
           <input id="target-rpm" type="range" min="1" max="30" step="1" value={targetRpm}
             disabled={plcMode && Boolean(remoteModel?.plcControl?.enabled && remoteModel.plcControl.valid && remoteModel.plcControl.speedEnabled)}
@@ -389,11 +414,15 @@ export default function App() {
           }}
             disabled={!isRunning || commandBusy || (plcMode && !plcConnected)}>Стоп</button>
         </div>
+        <button className="controls-expand" type="button" aria-expanded={controlsExpanded} aria-controls="quick-speed-setting quick-chart-setting"
+          onClick={() => setControlsExpanded(value => !value)}>{controlsExpanded ? '− Свернуть настройки' : '+ Скорость и быстрые графики'}</button>
+        <div id="quick-chart-setting" hidden={!controlsExpanded}>
         <button className="chart-toggle" type="button" aria-pressed={chartsEnabled}
           onClick={() => { setChartsEnabled(!chartsEnabled); setActiveChart(null) }}>
           {chartsEnabled ? 'Отключить графики при наведении' : 'Графики при наведении'}
         </button>
         {chartsEnabled && <p className="control-note">Наведите на скорость или показания привода и венца.</p>}
+        </div>
         {plcMode && plcConnected && !plcStatus?.values?.motorReady && <p className="control-note">Для пуска подайте MotorReady во вкладке «ПЛК».</p>}
         {plcMode && !plcConnected && <div className="plc-disconnected">
           <span>Связь с ПЛК потеряна. Восстановите её для управления.</span>
@@ -407,7 +436,15 @@ export default function App() {
         }</p>}
       </div>
       {chartsEnabled && activeChart && <TelemetryChart selection={activeChart} samples={chartSamples} available={chartDataAvailable} />}
-      <div className="scene-hint">Мышь — обзор · колесо — масштаб</div>
+      <nav className="process-navigation" aria-label="Участки технологической линии">
+        {(Object.keys(plantViews) as PlantView[]).map(view => <button type="button" key={view} aria-pressed={plantView === view}
+          onClick={() => selectPlantView(view)} title="Перейти к участку; повторное нажатие восстанавливает ракурс">
+          <span className="process-number">{plantViews[view].number}</span>
+          <span className="process-copy"><strong>{plantViews[view].title}</strong><small>{plantViews[view].subtitle}</small></span>
+          <span className="process-arrow" aria-hidden="true">{view === 'overview' ? '↗' : '→'}</span>
+        </button>)}
+      </nav>
+      <div className="scene-hint">Мышь — обзор · колесо — масштаб · кнопка участка — вернуть ракурс</div>
     </main>
   )
 }
