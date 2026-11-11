@@ -112,6 +112,11 @@ export default function App() {
   function openPlantPanel() {
     setPlantOpen(open => !open); setPanelOpen(false); setSignalsOpen(false); setGraphsOpen(false); setActiveChart(null)
   }
+  function openMillReadings() {
+    setPanelOpen(open => !(open && activePanel === 'monitor'))
+    setActivePanel('monitor')
+    setPlantOpen(false); setSignalsOpen(false); setGraphsOpen(false); setActiveChart(null)
+  }
   async function changePlant(command: { settings: PlantSettings } | { action: PlantAction }) {
     if (!plantAvailable || plantBusy) return
     setPlantBusy(true); setPlantError(null)
@@ -350,6 +355,7 @@ export default function App() {
         <p>{plantViews[plantView].description}</p>
         <small>{plantView === 'mill' ? 'Физическая модель · телеметрия' : 'Динамика материала · расчётные датчики'}</small>
         {(plantView === 'feed' || plantView === 'product') && <button type="button" className="plant-context-action" onClick={openPlantPanel}>Датчики и управление ↗</button>}
+        {plantView === 'mill' && <button type="button" className="plant-context-action" aria-controls="mill-panel" aria-expanded={panelOpen && activePanel === 'monitor'} onClick={openMillReadings}>Датчики и управление ↗</button>}
       </section>
 
       <div className="scene-actions">
