@@ -6,6 +6,7 @@ import { createServer } from 'vite'
 
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, watch: { ignored: ['**/*'] } }, appType: 'custom' })
 const { PlcSignalsContent } = await vite.ssrLoadModule('/src/PlcSignals.tsx')
+const { plcSignalTags } = await vite.ssrLoadModule('/src/signalTags.ts')
 test.after(async () => { await vite.close() })
 
 const extendedValues = { motorCurrentA: 987.6, motorElectricalKw: 56, motorPowerKw: 51, motorTempC: 42,
@@ -46,6 +47,17 @@ test('search and direction filters narrow the actual signal rows', () => {
   const db102 = html(status, { filter: 'db102' })
   assert.match(db102, /MotorCurrentA/)
   assert.doesNotMatch(db102, /DB100\.DBX4\.1/)
+})
+
+test('all PLC fields have searchable project identifiers', () => {
+  const text = html(status)
+  const addresses = [...text.matchAll(/<code>(DB\d+\.[^<]+)<\/code>/g)].map(match => match[1])
+  assert.ok(addresses.length > 20)
+  for (const address of addresses) assert.ok(plcSignalTags[address], `Missing identifier for ${address}`)
+  const result = html(status, { query: 'st-201' })
+  assert.match(result, /ST-201/)
+  assert.match(result, /DB100\.DBD6/)
+  assert.doesNotMatch(result, /DB100\.DBD10/)
 })
 
 test('disconnected, disabled or failed optional blocks never show old values', () => {

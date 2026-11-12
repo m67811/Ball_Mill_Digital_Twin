@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { tags } from './signalTags'
 
 export type PlcValues = {
   bearingTempC: number
@@ -147,12 +148,12 @@ export function PlcConnection({ onStatus }: { onStatus: (status: PlcStatus) => v
         {values.motorReady ? 'Снять MotorReady' : 'Подать MotorReady'}
       </button>
       <div className="plc-readings">
-        <span>MotorStart <b>{values.motorStart ? 'ВКЛ' : 'ВЫКЛ'}</b></span>
-        <span>MotorReady <b>{values.motorReady ? 'Да' : 'Нет'}</b></span>
-        <span>Скорость <b>{fmt(values.millSpeedRpm, 2)} об/мин</b></span>
-        <span>Угол <b>{fmt(values.millAngleDeg)}°</b></span>
-        <span>Температура <b>{fmt(values.bearingTempC)} °C</b></span>
-        <span>Start / Stop <b>{values.startCmd ? '1' : '0'} / {values.stopCmd ? '1' : '0'}</b></span>
+        <span>{tags.motorRun} · MotorStart <b>{values.motorStart ? 'ВКЛ' : 'ВЫКЛ'}</b></span>
+        <span>{tags.motorReady} · MotorReady <b>{values.motorReady ? 'Да' : 'Нет'}</b></span>
+        <span>{tags.rpm} · Скорость <b>{fmt(values.millSpeedRpm, 2)} об/мин</b></span>
+        <span>{tags.angle} · Угол <b>{fmt(values.millAngleDeg)}°</b></span>
+        <span>{tags.bearingTemp} · Температура <b>{fmt(values.bearingTempC)} °C</b></span>
+        <span>{tags.startCommand} / {tags.stopCommand} <b>{values.startCmd ? '1' : '0'} / {values.stopCmd ? '1' : '0'}</b></span>
       </div>
       <small className="plc-note">DB100/DB101 · Rack {status?.config?.rack}, Slot {status?.config?.slot}. Кнопки управления передают команды в ПЛК; скорость и угол модели записываются в DBD6/DBD10.</small>
       <p className={status?.extended?.error ? 'plc-error' : 'plc-note'} role="status">
@@ -160,7 +161,7 @@ export function PlcConnection({ onStatus }: { onStatus: (status: PlcStatus) => v
           ? status.extended.error ? `DB102: ${status.extended.error}`
             : status.extended.fresh ? 'DB102: расширенные данные обновляются.'
               : 'DB102: ожидание данных модели.'
-          : 'Расширенный обмен DB102 выключен. Инструкция — PLC_CONNECTION.md.'}
+          : 'Расширенный обмен DB102 выключен. Инструкция – PLC_CONNECTION.md.'}
       </p>
       {status?.control?.enabled && <p className={status.control.valid ? 'plc-note' : 'plc-error'} role="status">
         {status.control.valid ? `DB103: управление насосом из ПЛК${status.control.speedEnabled ? ', задание скорости из ПЛК' : ''}.`

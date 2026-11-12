@@ -1,6 +1,15 @@
 import type { MillTelemetry } from './millPhysicsConfig'
+import { tags } from './signalTags'
 
 export type ChartMetric = 'rpm' | 'motorPowerKw' | 'motorElectricalKw' | 'motorCurrentA' | 'motorTempC' | 'gearboxTempC' | 'vibrationMmS' | 'oilPressureBar' | 'oilTempC' | 'motorTorqueNm' | 'brakePowerKw' | 'torqueNm' | 'tangentialForceN' | 'loadTorqueNm'
+
+export const chartSignalTags: Record<ChartMetric, string> = {
+  rpm: tags.rpm, motorPowerKw: tags.motorPowerKw, motorElectricalKw: tags.motorElectricalKw,
+  motorCurrentA: tags.motorCurrentA, motorTempC: tags.motorTempC, gearboxTempC: tags.gearboxTempC,
+  vibrationMmS: tags.vibrationMmS, oilPressureBar: tags.oilPressureBar, oilTempC: tags.oilTempC,
+  motorTorqueNm: tags.motorTorqueNm, brakePowerKw: tags.brakePowerKw, torqueNm: tags.torqueNm,
+  tangentialForceN: tags.tangentialForceN, loadTorqueNm: tags.loadTorqueNm,
+}
 
 export const chartMetrics: Record<ChartMetric, { title: string; unit: string; field: keyof MillTelemetry; scale: number }> = {
   rpm: { title: 'Скорость барабана', unit: 'об/мин', field: 'rpm', scale: 1 },

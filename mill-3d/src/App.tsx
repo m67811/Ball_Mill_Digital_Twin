@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { WorkshopCamera, WorkshopScene, WorkshopLabels, WorkshopLabelTracking } from './WorkshopScene'
+import { tags } from './signalTags'
 import { plantViews } from './plantViews'
 import type { PlantView } from './plantViews'
 import { WorkshopDynamics } from './WorkshopDynamics'
@@ -20,6 +21,7 @@ import { PlcConnection } from './PlcConnection'
 import type { PlcStatus } from './PlcConnection'
 import { PlcSignals } from './PlcSignals'
 import { ChartsPanel } from './ChartsPanel'
+import { ReferencePanel } from './ReferencePanel'
 import type { RemoteModelState } from './modelRemote'
 import { ChartTrigger, TelemetryChart } from './TelemetryCharts'
 import type { ChartMetric, ChartSelection } from './TelemetryCharts'
@@ -55,7 +57,7 @@ export default function App() {
   const [driveProfileError, setDriveProfileError] = useState<string | null>(null)
   const [setup, setSetup] = useState<MillSetup>({ ...DEFAULT_SETUP })
   const [telemetry, setTelemetry] = useState<MillTelemetry | null>(null)
-  const [readouts, setReadouts] = useState(() => window.innerWidth > 700)
+  const [readouts, setReadouts] = useState(false)
   const [chartsEnabled, setChartsEnabled] = useState(false)
   const [activeChart, setActiveChart] = useState<ChartSelection | null>(null)
   const [chartClockMs, setChartClockMs] = useState(0)
@@ -71,6 +73,7 @@ export default function App() {
   const [signalsOpen, setSignalsOpen] = useState(false)
   const [graphsOpen, setGraphsOpen] = useState(false)
   const [plantOpen, setPlantOpen] = useState(false)
+  const [referenceOpen, setReferenceOpen] = useState(false)
   const [plantSection, setPlantSection] = useState<'feed' | 'product'>('feed')
   const [localPlantProcess] = useState(createPlantProcess)
   const [localPlant, setLocalPlant] = useState(() => localPlantProcess.telemetry())
@@ -110,12 +113,12 @@ export default function App() {
   }, [])
 
   function openPlantPanel() {
-    setPlantOpen(open => !open); setPanelOpen(false); setSignalsOpen(false); setGraphsOpen(false); setActiveChart(null)
+    setPlantOpen(open => !open); setPanelOpen(false); setSignalsOpen(false); setGraphsOpen(false); setReferenceOpen(false); setActiveChart(null)
   }
   function openMillReadings() {
     setPanelOpen(open => !(open && activePanel === 'monitor'))
     setActivePanel('monitor')
-    setPlantOpen(false); setSignalsOpen(false); setGraphsOpen(false); setActiveChart(null)
+    setPlantOpen(false); setSignalsOpen(false); setGraphsOpen(false); setReferenceOpen(false); setActiveChart(null)
   }
   async function changePlant(command: { settings: PlantSettings } | { action: PlantAction }) {
     if (!plantAvailable || plantBusy) return
@@ -340,7 +343,8 @@ export default function App() {
         <WorkshopCamera view={plantView} revision={cameraRevision} />
         <WorkshopLabelTracking overlayRef={workshopLabels} />
       </Canvas>
-      <WorkshopLabels overlayRef={workshopLabels} view={plantView} visible={workshopVisible} value={plantValue} available={plantAvailable} />
+      <WorkshopLabels overlayRef={workshopLabels} view={plantView} visible={workshopVisible} value={plantValue} available={plantAvailable}
+        millTelemetry={telemetry} millAvailable={sourceAvailable} showReadings={readouts} />
       </div>
 
       <header className="scene-title">
@@ -363,16 +367,20 @@ export default function App() {
           <span aria-hidden="true">{plantOpen ? '×' : '◫'}</span>Цех
         </button>
         <button id="graphs-toggle" className="tools-toggle graphs-toggle" type="button" aria-expanded={graphsOpen} aria-controls="mill-charts-panel"
-          onClick={() => { setGraphsOpen(open => !open); setPlantOpen(false); setPanelOpen(false); setSignalsOpen(false); setActiveChart(null); setChartClockMs(performance.now()) }}>
+          onClick={() => { setGraphsOpen(open => !open); setPlantOpen(false); setPanelOpen(false); setSignalsOpen(false); setReferenceOpen(false); setActiveChart(null); setChartClockMs(performance.now()) }}>
           <span aria-hidden="true">{graphsOpen ? '×' : '⌁'}</span>{graphsOpen ? 'Скрыть графики' : 'Графики'}
         </button>
         <button id="signals-toggle" className="tools-toggle signals-toggle" type="button" aria-expanded={signalsOpen} aria-controls="plc-signals-panel"
-          onClick={() => { setSignalsOpen(open => !open); setPlantOpen(false); setPanelOpen(false); setGraphsOpen(false); setActiveChart(null) }}>
+          onClick={() => { setSignalsOpen(open => !open); setPlantOpen(false); setPanelOpen(false); setGraphsOpen(false); setReferenceOpen(false); setActiveChart(null) }}>
           <span aria-hidden="true">{signalsOpen ? '×' : '↔'}</span>{signalsOpen ? 'Скрыть сигналы' : 'Сигналы ПЛК'}
         </button>
         <button className="tools-toggle" type="button" aria-expanded={panelOpen} aria-controls="mill-panel"
-          onClick={() => { setPanelOpen(open => !open); setPlantOpen(false); setSignalsOpen(false); setGraphsOpen(false); setActiveChart(null) }}>
+          onClick={() => { setPanelOpen(open => !open); setPlantOpen(false); setSignalsOpen(false); setGraphsOpen(false); setReferenceOpen(false); setActiveChart(null) }}>
           <span aria-hidden="true">{panelOpen ? '×' : '☰'}</span>{panelOpen ? 'Скрыть панель' : 'Панель настроек'}
+        </button>
+        <button id="reference-toggle" className="tools-toggle" type="button" aria-expanded={referenceOpen} aria-controls="reference-panel"
+          onClick={() => { setReferenceOpen(open => !open); setPlantOpen(false); setPanelOpen(false); setSignalsOpen(false); setGraphsOpen(false); setActiveChart(null) }}>
+          <span aria-hidden="true">{referenceOpen ? '×' : '?'}</span>Справка
         </button>
       </div>
       <PlantPanel open={plantOpen} onClose={() => setPlantOpen(false)} value={plantValue} available={plantAvailable} plcMode={plcMode} busy={plantBusy} error={plantError}
@@ -380,6 +388,7 @@ export default function App() {
         history={plantHistory.source === (plcMode ? 'plc' : 'local') ? plantHistory.samples : []} />
       <ChartsPanel open={graphsOpen} samples={chartSamples} available={chartDataAvailable} plcMode={plcMode} onClose={() => setGraphsOpen(false)} />
       <PlcSignals status={plcStatus} open={signalsOpen} onClose={() => setSignalsOpen(false)} />
+      <ReferencePanel open={referenceOpen} onClose={() => setReferenceOpen(false)} />
       <aside id="mill-panel" className="assembly-tools" aria-label="Настройки мельницы" hidden={!panelOpen}>
         <div className="panel-top">
           <div><span className="panel-kicker">МЕЛЬНИЦА</span><h2>Панель настроек</h2></div>
@@ -406,7 +415,7 @@ export default function App() {
             <div className="media-status" role="status">
               <strong>{physicsStatus === 'ready' ? setup.count + ' шаров · Ø ' + setup.diameterMm + ' мм'
                 : physicsStatus === 'error' ? 'Не удалось запустить физику шаров' : 'Загрузка физики шаров…'}</strong>
-              {physicsStatus === 'ready' && <p>Параметры нагрузки рассчитаны в учебной модели; реакции опор — статические.</p>}
+              {physicsStatus === 'ready' && <p>Параметры нагрузки рассчитаны в учебной модели; реакции опор – статические.</p>}
             </div>
           </section>
           <section aria-label="Параметры привода" hidden={activePanel !== 'drive'}>
@@ -429,7 +438,7 @@ export default function App() {
               <button type="button" aria-pressed={workshopVisible} onClick={() => { setWorkshopVisible(!workshopVisible); selectPlantView('mill') }}>Оборудование цеха</button>
               <button type="button" aria-pressed={cutaway} onClick={() => setCutaway(!cutaway)}>Разрез барабана</button>
               <button type="button" aria-pressed={labels} onClick={() => setLabels(!labels)}>Подписи узлов</button>
-              <button type="button" aria-pressed={readouts} onClick={() => { setReadouts(!readouts); setActiveChart(null) }}>Параметры на узлах</button>
+              <button type="button" aria-pressed={readouts} onClick={() => { setReadouts(!readouts); setActiveChart(null) }}>Показания оборудования</button>
             </div>
             <details className="parts-list">
               <summary>Элементы по схеме · 1–17</summary>
@@ -456,14 +465,14 @@ export default function App() {
           </div>
           <ChartTrigger enabled={chartsEnabled} metric="rpm" activeMetric={activeChart?.metric}
             onOpen={openChart} onClose={closeChart} className="rpm-reading">
-            <span className="rpm-label">ФАКТИЧЕСКАЯ СКОРОСТЬ</span>
+            <span className="rpm-label">{tags.rpm} · ФАКТИЧЕСКАЯ СКОРОСТЬ</span>
             <strong>{actualRpm.toFixed(1).replace('.', ',')} <small>об/мин</small></strong>
           </ChartTrigger>
         </div>
         {telemetry?.limited && <p className="torque-warning" role="status">Достигнут предел момента. Привод может не выйти на заданную скорость.</p>}
         {plcMode && modelError && <p className="torque-warning" role="status">{modelError}</p>}
         <div id="quick-speed-setting" className="speed-setting" hidden={!controlsExpanded}>
-          <label htmlFor="target-rpm"><span>Скорость модели</span><strong>{targetRpm} об/мин</strong></label>
+          <label htmlFor="target-rpm"><span>{tags.targetRpm} · Скорость модели</span><strong>{targetRpm} об/мин</strong></label>
           <input id="target-rpm" type="range" min="1" max="30" step="1" value={targetRpm}
             disabled={plcMode && Boolean(remoteModel?.plcControl?.enabled && remoteModel.plcControl.valid && remoteModel.plcControl.speedEnabled)}
             onChange={event => changeTargetRpm(Number(event.target.value))} />
@@ -507,7 +516,7 @@ export default function App() {
           <span className="process-arrow" aria-hidden="true">{view === 'overview' ? '↗' : '→'}</span>
         </button>)}
       </nav>
-      <div className="scene-hint">Мышь — обзор · колесо — масштаб · кнопка участка — вернуть ракурс</div>
+      <div className="scene-hint">Мышь – обзор · колесо – масштаб · кнопка участка – вернуть ракурс</div>
     </main>
   )
 }

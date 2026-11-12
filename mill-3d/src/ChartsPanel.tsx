@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { TelemetryChart } from './TelemetryCharts'
-import { chartMetrics } from './chartMetrics'
+import { chartMetrics, chartSignalTags } from './chartMetrics'
 import type { ChartMetric } from './TelemetryCharts'
 import type { TelemetrySample } from './telemetryHistory'
 
@@ -22,7 +22,7 @@ export function ChartsPanel({ open, samples, available, plcMode, onClose }: {
     <div className="panel-content">
       <label className="graph-metric"><span>Показатель</span>
         <select value={metric} onChange={event => setMetric(event.target.value as ChartMetric)}>
-          {(Object.keys(chartMetrics) as ChartMetric[]).map(key => <option value={key} key={key}>{chartMetrics[key].title}</option>)}
+          {(Object.keys(chartMetrics) as ChartMetric[]).map(key => <option value={key} key={key}>{chartSignalTags[key]} · {chartMetrics[key].title}</option>)}
         </select></label>
       <div className="graph-period" role="group" aria-label="Период графика">
         {[30, 60, 150].map(value => <button type="button" key={value} aria-pressed={seconds === value} onClick={() => setSeconds(value)}>{value} с</button>)}

@@ -223,7 +223,7 @@ class PlcBridge:
     def write_model_telemetry(self, speed: float, angle: float, extended: Any = None,
                               expected_connection_id: int | None = None) -> dict[str, Any]:
         if not math.isfinite(speed) or not math.isfinite(angle) or not 0 <= speed <= 35:
-            raise ValueError("Скорость должна быть числом от 0 до 35 об/мин, угол — конечным числом.")
+            raise ValueError("Скорость должна быть числом от 0 до 35 об/мин, угол – конечным числом.")
         with self.lock:
             if self.client is None:
                 raise RuntimeError("Сначала подключитесь к ПЛК.")

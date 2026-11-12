@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { DEFAULT_SETUP, packingSites, setupSummary, validateSetup } from './millPhysicsConfig'
 import type { MillSetup } from './millPhysicsConfig'
+import { tags } from './signalTags'
 
 const number = (value: number, digits = 1) => Number.isFinite(value)
-  ? value.toLocaleString('ru-RU', { maximumFractionDigits: digits }) : '—'
+  ? value.toLocaleString('ru-RU', { maximumFractionDigits: digits }) : '–'
 
 export function MillSettings({ setup, canApply, onApply }: {
   setup: MillSetup; canApply: boolean; onApply: (next: MillSetup) => void
@@ -31,10 +32,10 @@ export function MillSettings({ setup, canApply, onApply }: {
     </label>
     <small>Для Ø {draft.diameterMm} мм: 0–{capacity} шт. Лимит учитывает размещение и объём камеры. Объём шаров указан без межшаровых пустот.</small>
     <div className="setup-preview">
-      <span>Один шар <b>{number(preview.ballMassKg, 2)} кг</b></span>
-      <span>Загрузка <b>{number(preview.mediaMassKg / 1000, 2)} т</b></span>
-      <span>Мельница с шарами <b>{number(preview.totalMassKg / 1000, 2)} т</b></span>
-      <span>Объём шаров / камера <b>{number(preview.solidPercent)} %</b></span>
+      <span>{tags.ballMass} · Один шар <b>{number(preview.ballMassKg, 2)} кг</b></span>
+      <span>{tags.mediaMass} · Загрузка <b>{number(preview.mediaMassKg / 1000, 2)} т</b></span>
+      <span>{tags.totalMass} · Мельница с шарами <b>{number(preview.totalMassKg / 1000, 2)} т</b></span>
+      <span>{tags.mediaVolume} · Объём шаров / камера <b>{number(preview.solidPercent)} %</b></span>
     </div>
     {invalid && <p className="settings-error" role="alert">{invalid}</p>}
     <div className="settings-actions">

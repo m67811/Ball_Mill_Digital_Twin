@@ -17,7 +17,7 @@ export function PlantPanel({ open, onClose, value, available, plcMode, busy, err
   onSettings: (settings: PlantSettings) => void; onAction: (action: PlantAction) => void; history: PlantHistorySample[]
 }) {
   const live = Boolean(available && value)
-  const show = (x: number | undefined, digits = 1) => live && x !== undefined ? number(x, digits) : '—'
+  const show = (x: number | undefined, digits = 1) => live && x !== undefined ? number(x, digits) : '–'
   function applyRate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (value) onSettings({ ...value.settings, feedRateTph: Number(new FormData(event.currentTarget).get('rate')) })
@@ -41,7 +41,7 @@ export function PlantPanel({ open, onClose, value, available, plcMode, busy, err
         <span>{section === 'feed' ? 'Бункер сырья · LT-101' : 'Бункер продукта · LT-301'}</span>
         <strong>{show(level)} <small>%</small></strong>
         <div className="plant-level-track"><i style={{ width: `${live ? level : 0}%` }} /></div>
-        <small>{show(section === 'feed' ? value?.feedMassKg : value?.productMassKg, 0)} / {number(section === 'feed' ? PLANT.feedCapacityKg : PLANT.productCapacityKg, 0)} кг</small>
+        <small>{section === 'feed' ? 'CALC-W101' : 'CALC-W301'} · {show(section === 'feed' ? value?.feedMassKg : value?.productMassKg, 0)} / {number(section === 'feed' ? PLANT.feedCapacityKg : PLANT.productCapacityKg, 0)} кг</small>
       </div>
       <p className="plant-process-status">{live ? section === 'feed' ? value?.feedReason : value?.productReason : 'Показания недоступны'}</p>
       <div className="plant-operation-buttons">
@@ -53,7 +53,7 @@ export function PlantPanel({ open, onClose, value, available, plcMode, busy, err
           onClick={() => onAction(section === 'feed' ? 'refill' : 'ship')}>{section === 'feed' ? 'Пополнить до +2 т' : 'Отгрузить до 2 т'}</button>
       </div>
       {section === 'feed' && <form className="plant-rate-form" onSubmit={applyRate}>
-        <label htmlFor="plant-feed-rate">Задание питателя, т/ч</label>
+        <label htmlFor="plant-feed-rate">SP-101 · Задание питателя, т/ч</label>
         <div><input key={value?.settings.feedRateTph} id="plant-feed-rate" name="rate" type="number" min="0" max="60" step="1" defaultValue={value?.settings.feedRateTph ?? 36} required disabled={!live || busy} />
           <button type="submit" disabled={!live || busy}>Задать</button></div>
       </form>}
@@ -65,8 +65,8 @@ export function PlantPanel({ open, onClose, value, available, plcMode, busy, err
           <Sensor id="WIT-102" title="Материал на ленте" value={show(value?.feedBeltKg.reduce((a, b) => a + b, 0))} unit="кг" />
           <Sensor id="IT-102" title="Ток конвейера" value={show(value?.feedCurrentA)} unit="А" />
           <Sensor id="TT-102" title="Температура привода" value={show(value?.feedTempC)} unit="°C" />
-          <Sensor id="LSL-101" title="Низкий уровень ≤ 10 %" value={live ? value?.feedLow ? 'Сработал' : 'Норма' : '—'} warning={live && value?.feedLow} />
-          <Sensor id="LSH-101" title="Высокий уровень ≥ 90 %" value={live ? value?.feedHigh ? 'Сработал' : 'Норма' : '—'} warning={live && value?.feedHigh} />
+          <Sensor id="LSL-101" title="Низкий уровень ≤ 10 %" value={live ? value?.feedLow ? 'Сработал' : 'Норма' : '–'} warning={live && value?.feedLow} />
+          <Sensor id="LSH-101" title="Высокий уровень ≥ 90 %" value={live ? value?.feedHigh ? 'Сработал' : 'Норма' : '–'} warning={live && value?.feedHigh} />
         </> : <>
           <Sensor id="FT-301" title="Поступление в бункер" value={show(value?.productFlowTph)} unit="т/ч" />
           <Sensor id="FT-302" title="Выгрузка из мельницы" value={show(value?.millFlowTph)} unit="т/ч" />
@@ -74,16 +74,16 @@ export function PlantPanel({ open, onClose, value, available, plcMode, busy, err
           <Sensor id="IT-302" title="Ток отводящего конвейера" value={show(value?.productCurrentA)} unit="А" />
           <Sensor id="WIT-302" title="Материал на отводящей ленте" value={show(value?.productBeltKg.reduce((a, b) => a + b, 0))} unit="кг" />
           <Sensor id="ST-303" title="Скорость элеватора" value={show(value?.elevatorSpeedMs, 2)} unit="м/с" />
-          <Sensor id="ZS-303" title="Датчик движения элеватора" value={live ? value?.elevatorRotation ? 'Движение' : 'Стоит' : '—'} />
+          <Sensor id="ZS-303" title="Датчик движения элеватора" value={live ? value?.elevatorRotation ? 'Движение' : 'Стоит' : '–'} />
           <Sensor id="IT-303" title="Ток элеватора" value={show(value?.elevatorCurrentA)} unit="А" />
           <Sensor id="TT-303" title="Температура привода" value={show(value?.elevatorTempC)} unit="°C" />
-          <Sensor id="LSHH-301" title="Верхний предел ≥ 95 %" value={live ? value?.productHigh ? 'Сработал' : 'Норма' : '—'} warning={live && value?.highLevelTrip} />
-          <Sensor id="LSL-301" title="Низкий уровень ≤ 10 %" value={live ? value?.productLow ? 'Сработал' : 'Норма' : '—'} warning={live && value?.productLow} />
+          <Sensor id="LSHH-301" title="Верхний предел ≥ 95 %" value={live ? value?.productHigh ? 'Сработал' : 'Норма' : '–'} warning={live && value?.highLevelTrip} />
+          <Sensor id="LSL-301" title="Низкий уровень ≤ 10 %" value={live ? value?.productLow ? 'Сработал' : 'Норма' : '–'} warning={live && value?.productLow} />
         </>}
       </div>
-      <p className="plc-note">Материал в мельнице по балансу: {show(value?.millMassKg)} кг. Пополнено: {show(value?.addedKg, 0)} кг · отгружено: {show(value?.shippedKg, 0)} кг.</p>
+      <p className="plc-note">CALC-W204 · Материал в мельнице по балансу: {show(value?.millMassKg)} кг. CALC-W104 · Пополнено: {show(value?.addedKg, 0)} кг · CALC-W304 · отгружено: {show(value?.shippedKg, 0)} кг.</p>
       <div className="plant-trend" role="figure" aria-label="График расхода за 60 секунд">
-        <div><strong>{section === 'feed' ? 'Расход питателя' : 'Поступление продукта'}</strong><span>0–{number(chartMax, 0)} т/ч</span></div>
+        <div><strong>{section === 'feed' ? 'FT-101 · Расход питателя' : 'FT-301 · Поступление продукта'}</strong><span>0–{number(chartMax, 0)} т/ч</span></div>
         <svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 5H300M0 47H300M0 90H300" className="chart-grid" /><path d={path} className="chart-line" /></svg>
         <small>−60 с <span>сейчас{live ? '' : ' · нет свежих данных'}</span></small>
       </div>

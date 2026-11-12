@@ -2,7 +2,7 @@ import { useId } from 'react'
 import type { ReactNode } from 'react'
 import { chartAreas, chartPath } from './telemetryHistory'
 import type { TelemetrySample } from './telemetryHistory'
-import { chartMetrics } from './chartMetrics'
+import { chartMetrics, chartSignalTags } from './chartMetrics'
 import type { ChartMetric } from './chartMetrics'
 
 export type { ChartMetric } from './chartMetrics'
@@ -55,7 +55,7 @@ export function TelemetryChart({ selection, samples, available, inline = false }
   const status = !available ? 'Нет данных' : samples.length === 0 ? 'Ожидание' : 'Обновляется'
   const valueDigits = current !== undefined && Math.abs(current) > 0 && Math.abs(current) < 1 ? 2 : 1
   const axisDigits = high - low < 1 ? 2 : high - low < 10 ? 1 : 0
-  const displayValue = available && current !== undefined ? fmt(current, valueDigits) : '—'
+  const displayValue = available && current !== undefined ? fmt(current, valueDigits) : '–'
   const elapsed = (seconds: number) => seconds > 0 ? `−${fmt(seconds, seconds < 10 ? 1 : 0)} с` : '0 с'
 
   return <div id={inline ? undefined : 'telemetry-chart'} className={`telemetry-chart${inline ? ' telemetry-chart-inline' : ''}${available ? '' : ' chart-stale'}`}
@@ -63,7 +63,7 @@ export function TelemetryChart({ selection, samples, available, inline = false }
     style={inline ? undefined : { left: (selection as ChartSelection).left, top: (selection as ChartSelection).top, width: (selection as ChartSelection).width }}>
     <div className="chart-topline"><span>ПЕРЕХОДНЫЙ ПРОЦЕСС</span>
       <span className="chart-status"><i aria-hidden="true" />{status}</span></div>
-    <div className="chart-header"><strong>{metric.title}</strong>
+    <div className="chart-header"><strong>{chartSignalTags[selection.metric]} · {metric.title}</strong>
       <div className="chart-value" aria-label={`${displayValue} ${metric.unit}`}><b>{displayValue}</b><span>{metric.unit}</span></div></div>
     <div className="chart-plot">
       <div className="chart-axis"><span>{fmt(high, axisDigits)}</span><span>{fmt((high + low) / 2, axisDigits)}</span><span>{fmt(low, axisDigits)}</span></div>

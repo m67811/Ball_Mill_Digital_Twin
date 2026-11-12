@@ -6,6 +6,8 @@ import { DoubleSide, Matrix4, Quaternion, Vector3 } from 'three'
 import { plantViews } from './plantViews'
 import type { PlantView } from './plantViews'
 import type { PlantTelemetry } from './plantProcess'
+import type { MillTelemetry } from './millPhysicsConfig'
+import { tags } from './signalTags'
 
 type Point = [number, number, number]
 const teal = '#498b89'
@@ -41,20 +43,28 @@ const annotations: { at: Point; code: string; title: string; views: PlantView[] 
 ]
 
 // Labels belong to the main React DOM tree; camera updates only their projection.
-export function WorkshopLabels({ overlayRef, view, visible, value, available }: {
+export function WorkshopLabels({ overlayRef, view, visible, value, available, millTelemetry, millAvailable, showReadings }: {
   overlayRef: RefObject<HTMLDivElement | null>; view: PlantView; visible: boolean; value: PlantTelemetry | null; available: boolean
+  millTelemetry: MillTelemetry | null; millAvailable: boolean; showReadings: boolean
 }) {
   const f = (x: number, digits = 1) => x.toLocaleString('ru-RU', { minimumFractionDigits: digits, maximumFractionDigits: digits })
-  const readings = !available || !value ? Array(6).fill('Нет свежих данных') : [
+  const readings = !available || !value ? [
+    'LT-101 · – · FT-101 · –', '', 'LT-301 · – · FT-301 · –',
+    'ST-303 · – · IT-303 · – · ZS-303 · –',
+    'ST-102 · – · IT-102 · –', 'ST-302 · – · IT-302 · –',
+  ] : [
     `LT-101 · ${f(value.feedLevelPct)} % · FT-101 · ${f(value.feedFlowTph)} т/ч`, '',
     `LT-301 · ${f(value.productLevelPct)} % · FT-301 · ${f(value.productFlowTph)} т/ч`,
-    `${f(value.elevatorSpeedMs, 2)} м/с · ${f(value.elevatorCurrentA)} А · ${value.elevatorRotation ? 'Вращение' : 'Остановлен'}`,
-    `${f(value.feedSpeedMs, 2)} м/с · ${f(value.feedCurrentA)} А`,
-    `${f(value.productSpeedMs, 2)} м/с · ${f(value.productCurrentA)} А`,
+    `ST-303 · ${f(value.elevatorSpeedMs, 2)} м/с · IT-303 · ${f(value.elevatorCurrentA)} А · ZS-303 · ${value.elevatorRotation ? 'Вращение' : 'Остановлен'}`,
+    `ST-102 · ${f(value.feedSpeedMs, 2)} м/с · IT-102 · ${f(value.feedCurrentA)} А`,
+    `ST-302 · ${f(value.productSpeedMs, 2)} м/с · IT-302 · ${f(value.productCurrentA)} А`,
   ]
+  const millReading = millAvailable && millTelemetry
+    ? `${tags.rpm} · ${f(millTelemetry.rpm)} об/мин · ${tags.motorPowerKw} · ${f(millTelemetry.motorPowerKw)} кВт`
+    : `${tags.rpm} · – · ${tags.motorPowerKw} · –`
   return <div className="plant-labels" ref={overlayRef} hidden={!visible}>
     {annotations.map((label, i) => <div className="plant-label-anchor" key={label.code} hidden={!label.views.includes(view)}>
-      <div className="plant-tag"><b>{label.code}</b><span>{label.title}</span>{i !== 1 && <small>{readings[i]}</small>}</div>
+      <div className="plant-tag"><b>{label.code}</b><span>{label.title}</span>{(showReadings || i > 2) && <small>{i === 1 ? millReading : readings[i]}</small>}</div>
     </div>)}
   </div>
 }
