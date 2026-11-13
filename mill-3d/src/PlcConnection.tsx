@@ -161,7 +161,7 @@ export function PlcConnection({ onStatus }: { onStatus: (status: PlcStatus) => v
           ? status.extended.error ? `DB102: ${status.extended.error}`
             : status.extended.fresh ? 'DB102: расширенные данные обновляются.'
               : 'DB102: ожидание данных модели.'
-          : 'Расширенный обмен DB102 выключен. Инструкция – docs/PLC_CONNECTION.md.'}
+          : 'Расширенный обмен DB102 выключен. Инструкция – docs/plc-connection.md.'}
       </p>
       {status?.control?.enabled && <p className={status.control.valid ? 'plc-note' : 'plc-error'} role="status">
         {status.control.valid ? `DB103: управление насосом из ПЛК${status.control.speedEnabled ? ', задание скорости из ПЛК' : ''}.`

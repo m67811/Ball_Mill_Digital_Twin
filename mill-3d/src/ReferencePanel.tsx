@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import signalGuide from '../../docs/signal-designations.md?raw'
-import connectionGuide from '../../docs/NETTOPLCSIM.md?raw'
-import plcGuide from '../../docs/PLC_CONNECTION.md?raw'
+import connectionGuide from '../../docs/net-to-plcsim.md?raw'
+import plcGuide from '../../docs/plc-connection.md?raw'
 
 type ReferenceTab = 'signals' | 'connection' | 'plc'
 
@@ -35,7 +35,7 @@ export function ReferencePanel({ open, onClose }: { open: boolean; onClose: () =
     <div className="panel-content reference-content" ref={contentRef} tabIndex={0}>
       <Markdown remarkPlugins={[remarkGfm]} components={{
         table: ({ children }) => <div className="reference-table"><table>{children}</table></div>,
-        a: ({ href, children }) => href === 'NETTOPLCSIM.md'
+        a: ({ href, children }) => href === 'net-to-plcsim.md'
           ? <button type="button" className="reference-link" onClick={() => setTab('connection')}>{children}</button>
           : href?.startsWith('https://') || href?.startsWith('http://')
             ? <a href={href} target="_blank" rel="noreferrer">{children}</a>

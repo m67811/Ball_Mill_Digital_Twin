@@ -1,6 +1,6 @@
 # Подключение интерфейса мельницы к S7-PLCSIM
 
-Пошаговая настройка NetToPLCSim и загрузка `PLC_BallMill.ini` описаны в [NETTOPLCSIM.md](NETTOPLCSIM.md).
+Пошаговая настройка NetToPLCSim и загрузка [`PLC_BallMill.ini`](../net-to-plcsim/PLC_BallMill.ini) описаны в [net-to-plcsim.md](net-to-plcsim.md).
 
 1. Запустите TIA Portal и S7-PLCSIM, затем включите NetToPLCSim с адресом `127.0.0.1:102`.
 2. Запустите `start_plc_bridge.bat` в корне `C:\Ball_Mill_Digital_Twin`.
