@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import signalGuide from '../docs/signal-designations.md?raw'
-import connectionGuide from '../../NETTOPLCSIM.md?raw'
-import plcGuide from '../../PLC_CONNECTION.md?raw'
+import signalGuide from '../../docs/signal-designations.md?raw'
+import connectionGuide from '../../docs/NETTOPLCSIM.md?raw'
+import plcGuide from '../../docs/PLC_CONNECTION.md?raw'
 
 type ReferenceTab = 'signals' | 'connection' | 'plc'
 
