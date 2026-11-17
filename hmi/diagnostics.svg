@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800">
+  <title>HMI: диагностика обмена с ПЛК</title>
+  <desc>Статический макет диагностики для 12-дюймового HMI. Текущие показания условные.</desc>
+  <defs>
+    <style>
+      text{font-family:Arial,sans-serif;fill:#202a31}
+      .muted{font-size:14px;fill:#52616a}
+      .label{font-size:18px;fill:#26363e}
+      .tag{font-size:14px;fill:#526570}
+      .value{font-size:25px;font-weight:bold}
+      .title{font-size:25px;font-weight:bold}
+      .section{font-size:18px;font-weight:bold;letter-spacing:.4px}
+      .card{fill:#e5e8ea;stroke:#87949c;stroke-width:1.5}
+      .rule{stroke:#b1bbc2;stroke-width:1}
+      .good{fill:#d4e8da;stroke:#6e8f78;stroke-width:1.5}
+      .neutral{fill:#d9dfe3;stroke:#89959c;stroke-width:1.5}
+      .attention{fill:#efe4c8;stroke:#b28222;stroke-width:1.5}
+      .nav{fill:#d9dfe3;stroke:#9aa5ab;stroke-width:1}
+      .navactive{fill:#b7c1c6;stroke:#64737b;stroke-width:2}
+    </style>
+  </defs>
+  <rect width="1280" height="800" fill="#c5cbd0"/>
+  <rect width="1280" height="74" fill="#d9dfe3"/>
+  <text x="28" y="29" class="muted">УЧЕБНЫЙ ЦИФРОВОЙ ДВОЙНИК · МАКЕТ · ЗНАЧЕНИЯ УСЛОВНЫЕ</text>
+  <text x="28" y="57" class="title">ДИАГНОСТИКА · ОБМЕН С ПЛК</text>
+  <rect x="936" y="18" width="178" height="38" class="good"/>
+  <circle cx="956" cy="37" r="7" fill="#287b43"/>
+  <text x="972" y="43" class="label">ПЛК: СВЯЗЬ</text>
+  <rect x="1124" y="18" width="128" height="38" class="neutral"/>
+  <text x="1188" y="43" text-anchor="middle" class="label">ОСТАНОВ</text>
+
+  <rect x="20" y="90" width="610" height="267" class="card"/>
+  <text x="42" y="122" class="section">СОЕДИНЕНИЯ</text>
+  <rect x="42" y="143" width="566" height="66" class="good"/>
+  <circle cx="68" cy="176" r="9" fill="#287b43"/>
+  <text x="88" y="170" class="tag">HMI ↔ CPU S7-1200</text>
+  <text x="88" y="194" class="label">КАЧЕСТВО ТЕГА: ДОСТУПЕН</text>
+  <rect x="42" y="220" width="566" height="76" class="attention"/>
+  <text x="60" y="248" class="tag">PYTHON / SNAP7 МОСТ</text>
+  <text x="60" y="275" class="label">СОСТОЯНИЕ НЕ ПЕРЕДАЁТСЯ В DB100–DB103</text>
+  <text x="42" y="327" class="muted">Статус HMI-соединения не подтверждает работу моста.</text>
+
+  <rect x="650" y="90" width="610" height="267" class="card"/>
+  <text x="672" y="122" class="section">СВЕЖЕСТЬ ТЕЛЕМЕТРИИ DB102</text>
+  <text x="672" y="158" class="tag">CNT-102 · DB102.DBD40 · DINT</text>
+  <rect x="672" y="174" width="566" height="63" class="neutral"/>
+  <text x="692" y="213" class="value">СЧЁТЧИК: 1042</text>
+  <rect x="672" y="250" width="566" height="76" class="attention"/>
+  <text x="690" y="278" class="tag">КОНТРОЛЬ ВОЗРАСТА ДАННЫХ</text>
+  <text x="690" y="306" class="label">НУЖЕН WATCHDOG; СЧЁТЧИКА САМОГО ПО СЕБЕ НЕДОСТАТОЧНО</text>
+  <text x="672" y="345" class="muted">Поля состояния на эскизе статические, не связаны с CPU.</text>
+
+  <rect x="20" y="373" width="610" height="334" class="card"/>
+  <text x="42" y="406" class="section">ПРОВЕРКА СИГНАТУР DB</text>
+  <text x="42" y="446" class="tag">SCHEMA-102 · DB102.DBD0 · DINT</text>
+  <text x="42" y="477" class="label">ОЖИДАЕТСЯ: 1296649292</text>
+  <rect x="42" y="492" width="566" height="49" class="good"/>
+  <text x="60" y="524" class="label">ПРИМЕР: СИГНАТУРА СОВПАДАЕТ</text>
+  <line x1="42" y1="558" x2="608" y2="558" class="rule"/>
+  <text x="42" y="589" class="tag">SCHEMA-103 · DB103.DBD0 · DINT</text>
+  <text x="42" y="620" class="label">ОЖИДАЕТСЯ: 1296256324</text>
+  <rect x="42" y="635" width="566" height="49" class="good"/>
+  <text x="60" y="667" class="label">ПРИМЕР: СИГНАТУРА СОВПАДАЕТ</text>
+
+  <rect x="650" y="373" width="610" height="334" class="card"/>
+  <text x="672" y="406" class="section">СОСТОЯНИЯ И РЕЖИМ</text>
+  <text x="672" y="444" class="tag">RDY-201 · DB100.DBX4.0</text>
+  <text x="1228" y="444" text-anchor="end" class="label">РАЗРЕШЕНИЕ: ЕСТЬ</text>
+  <line x1="672" y1="460" x2="1238" y2="460" class="rule"/>
+  <text x="672" y="490" class="tag">CMD-201-START / STOP · DB100.DBX4.1 / DBX4.2</text>
+  <text x="1228" y="490" text-anchor="end" class="label">ИМПУЛЬСЫ: НЕТ</text>
+  <line x1="672" y1="506" x2="1238" y2="506" class="rule"/>
+  <text x="672" y="536" class="tag">RUN-201 · DB101.DBX0.0</text>
+  <text x="1228" y="536" text-anchor="end" class="label">КОМАНДА РАБОТЫ: НЕТ</text>
+  <line x1="672" y1="552" x2="1238" y2="552" class="rule"/>
+  <text x="672" y="582" class="tag">MODE-201 · DB103.DBX4.1</text>
+  <text x="1228" y="582" text-anchor="end" class="label">ЗАДАНИЕ: ИЗ ИНТЕРФЕЙСА</text>
+  <line x1="672" y1="598" x2="1238" y2="598" class="rule"/>
+  <text x="672" y="628" class="tag">SP-201 · DB103.DBD8</text>
+  <text x="1228" y="628" text-anchor="end" class="label">12,0 об/мин</text>
+  <rect x="672" y="649" width="566" height="36" class="neutral"/>
+  <text x="955" y="674" text-anchor="middle" class="tag">УЧЕБНАЯ ДИАГНОСТИКА · НЕ ФУНКЦИЯ ЗАЩИТЫ</text>
+
+  <rect x="0" y="730" width="1280" height="70" fill="#d9dfe3"/>
+  <rect x="20" y="741" width="292" height="48" class="nav"/>
+  <rect x="328" y="741" width="292" height="48" class="nav"/>
+  <rect x="636" y="741" width="292" height="48" class="nav"/>
+  <rect x="944" y="741" width="316" height="48" class="navactive"/>
+  <text x="166" y="772" text-anchor="middle" class="label">ОБЗОР</text>
+  <text x="474" y="772" text-anchor="middle" class="label">ПРИВОД И СМАЗКА</text>
+  <text x="782" y="772" text-anchor="middle" class="label">ТРЕНДЫ</text>
+  <text x="1102" y="772" text-anchor="middle" class="label">ДИАГНОСТИКА</text>
+</svg>

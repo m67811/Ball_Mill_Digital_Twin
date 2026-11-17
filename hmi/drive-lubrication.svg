@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800">
+  <title>HMI: привод и система смазки</title>
+  <desc>Статический макет экрана для 12-дюймового HMI. Значения и состояния условные.</desc>
+  <defs>
+    <style>
+      text{font-family:Arial,sans-serif;fill:#202a31}
+      .muted{font-size:14px;fill:#52616a}
+      .label{font-size:18px;fill:#26363e}
+      .tag{font-size:14px;fill:#526570}
+      .value{font-size:30px;font-weight:bold}
+      .title{font-size:25px;font-weight:bold}
+      .section{font-size:18px;font-weight:bold;letter-spacing:.5px}
+      .card{fill:#e5e8ea;stroke:#87949c;stroke-width:1.5}
+      .rule{stroke:#b1bbc2;stroke-width:1}
+      .pipe{fill:none;stroke:#657780;stroke-width:5}
+      .good{fill:#d4e8da;stroke:#6e8f78}
+      .stop{fill:#d9dfe3;stroke:#89959c}
+      .nav{fill:#d9dfe3;stroke:#9aa5ab;stroke-width:1}
+      .navactive{fill:#b7c1c6;stroke:#64737b;stroke-width:2}
+    </style>
+  </defs>
+  <rect width="1280" height="800" fill="#c5cbd0"/>
+  <rect width="1280" height="74" fill="#d9dfe3"/>
+  <text x="28" y="29" class="muted">УЧЕБНЫЙ ЦИФРОВОЙ ДВОЙНИК · МАКЕТ · ЗНАЧЕНИЯ УСЛОВНЫЕ</text>
+  <text x="28" y="57" class="title">ПРИВОД И СМАЗКА · M-01</text>
+  <rect x="936" y="18" width="178" height="38" class="good"/>
+  <circle cx="956" cy="37" r="7" fill="#287b43"/>
+  <text x="972" y="43" class="label">ПЛК: СВЯЗЬ</text>
+  <rect x="1124" y="18" width="128" height="38" class="stop"/>
+  <text x="1188" y="43" text-anchor="middle" class="label">ОСТАНОВ</text>
+
+  <rect x="20" y="90" width="800" height="385" class="card"/>
+  <text x="42" y="122" class="section">КИНЕМАТИЧЕСКАЯ ЦЕПЬ</text>
+  <text x="42" y="148" class="muted">RUN-201 · DB101.DBX0.0 — команда ПЛК, не датчик вращения</text>
+  <path d="M162 272 H296 M390 272 H548 M674 272 H756" class="pipe"/>
+  <circle cx="116" cy="272" r="42" fill="#c5cdd2" stroke="#4b606c" stroke-width="3"/>
+  <text x="116" y="283" text-anchor="middle" font-size="34" font-weight="bold">M</text>
+  <rect x="296" y="229" width="94" height="86" fill="#c5cdd2" stroke="#4b606c" stroke-width="3"/>
+  <path d="M310 300 L375 244" fill="none" stroke="#4b606c" stroke-width="3"/>
+  <rect x="548" y="226" width="126" height="92" fill="#c5cdd2" stroke="#4b606c" stroke-width="3"/>
+  <path d="M566 226 V318 M656 226 V318" fill="none" stroke="#4b606c" stroke-width="2"/>
+  <text x="116" y="337" text-anchor="middle" class="tag">ДВИГАТЕЛЬ</text>
+  <text x="343" y="337" text-anchor="middle" class="tag">РЕДУКТОР</text>
+  <text x="611" y="337" text-anchor="middle" class="tag">БАРАБАН M-01</text>
+  <rect x="42" y="373" width="242" height="64" class="stop"/>
+  <text x="58" y="399" class="tag">RDY-201 · DB100.DBX4.0</text>
+  <text x="58" y="425" class="label">РАЗРЕШЕНИЕ: ЕСТЬ</text>
+  <rect x="300" y="373" width="242" height="64" class="stop"/>
+  <text x="316" y="399" class="tag">ST-201 · DB100.DBD6</text>
+  <text x="316" y="425" class="label">СКОРОСТЬ: 0,0 об/мин</text>
+  <rect x="558" y="373" width="240" height="64" class="stop"/>
+  <text x="574" y="399" class="tag">AT-201 · DB100.DBD10</text>
+  <text x="574" y="425" class="label">УГОЛ: 0,0°</text>
+
+  <rect x="835" y="90" width="425" height="385" class="card"/>
+  <text x="858" y="122" class="section">СИСТЕМА СМАЗКИ</text>
+  <text x="858" y="149" class="muted">РАСЧЁТНЫЕ ПОКАЗАНИЯ DB102</text>
+  <rect x="858" y="174" width="379" height="70" class="stop"/>
+  <text x="876" y="201" class="tag">RUN-202 · DB102.DBD52 · DINT</text>
+  <text x="876" y="230" class="value">НАСОС: ВЫКЛ</text>
+  <rect x="858" y="256" width="180" height="79" fill="#fff" stroke="#87949c"/>
+  <text x="875" y="282" class="tag">PT-201 · DBD44</text>
+  <text x="875" y="319" class="value">0,0 <tspan font-size="18">бар</tspan></text>
+  <rect x="1054" y="256" width="183" height="79" fill="#fff" stroke="#87949c"/>
+  <text x="1071" y="282" class="tag">TT-204 · DBD48</text>
+  <text x="1071" y="319" class="value">25,0 <tspan font-size="18">°C</tspan></text>
+  <rect x="858" y="347" width="379" height="55" class="stop"/>
+  <text x="876" y="370" class="tag">PS-201 · DB102.DBD56 · DINT</text>
+  <text x="876" y="392" class="label">ДАВЛЕНИЕ ДОСТАТОЧНО: НЕТ</text>
+  <rect x="858" y="414" width="379" height="43" fill="#c8d4db" stroke="#87949c"/>
+  <text x="1047" y="442" text-anchor="middle" class="label">CMD-202 · КОМАНДА НАСОСУ</text>
+
+  <rect x="20" y="490" width="400" height="222" class="card"/>
+  <text x="42" y="524" class="section">ТЕМПЕРАТУРЫ</text>
+  <text x="42" y="562" class="tag">TT-201 · ДВИГАТЕЛЬ · DB102.DBD16</text>
+  <text x="392" y="562" text-anchor="end" class="value">25,0 °C</text>
+  <line x1="42" y1="578" x2="398" y2="578" class="rule"/>
+  <text x="42" y="610" class="tag">TT-202 · РЕДУКТОР · DB102.DBD20</text>
+  <text x="392" y="610" text-anchor="end" class="value">25,0 °C</text>
+  <line x1="42" y1="626" x2="398" y2="626" class="rule"/>
+  <text x="42" y="658" class="tag">TT-203 · ПОДШИПНИК · DB100.DBD0</text>
+  <text x="392" y="658" text-anchor="end" class="value">25,0 °C</text>
+
+  <rect x="435" y="490" width="400" height="222" class="card"/>
+  <text x="457" y="524" class="section">ЭЛЕКТРИЧЕСКИЕ ПОКАЗАНИЯ</text>
+  <text x="457" y="562" class="tag">IT-201 · ТОК · DB102.DBD4</text>
+  <text x="808" y="562" text-anchor="end" class="value">0,0 А</text>
+  <line x1="457" y1="578" x2="813" y2="578" class="rule"/>
+  <text x="457" y="610" class="tag">WT-201 · ЭЛЕКТРИЧЕСКАЯ МОЩНОСТЬ</text>
+  <text x="808" y="610" text-anchor="end" class="value">0,0 кВт</text>
+  <line x1="457" y1="626" x2="813" y2="626" class="rule"/>
+  <text x="457" y="658" class="tag">WT-202 · МОЩНОСТЬ НА ВАЛУ</text>
+  <text x="808" y="658" text-anchor="end" class="value">0,0 кВт</text>
+
+  <rect x="850" y="490" width="410" height="222" class="card"/>
+  <text x="872" y="524" class="section">ЗАГРУЗКА И ОПОРА</text>
+  <text x="872" y="562" class="tag">VT-201 · ВИБРАЦИЯ · DB102.DBD24</text>
+  <text x="1235" y="562" text-anchor="end" class="value">0,0 мм/с</text>
+  <line x1="872" y1="578" x2="1238" y2="578" class="rule"/>
+  <text x="872" y="610" class="tag">CALC-W201 · МАССА ШАРОВ · DB102.DBD28</text>
+  <text x="1235" y="610" text-anchor="end" class="label">0 кг</text>
+  <line x1="872" y1="626" x2="1238" y2="626" class="rule"/>
+  <text x="872" y="658" class="tag">CALC-V201 · ДОЛЯ ШАРОВ · DB102.DBD32</text>
+  <text x="1235" y="658" text-anchor="end" class="label">0,0 %</text>
+
+  <g aria-label="Навигация">
+    <rect x="0" y="730" width="1280" height="70" fill="#d9dfe3"/>
+    <rect x="20" y="741" width="292" height="48" class="nav"/>
+    <rect x="328" y="741" width="292" height="48" class="navactive"/>
+    <rect x="636" y="741" width="292" height="48" class="nav"/>
+    <rect x="944" y="741" width="316" height="48" class="nav"/>
+    <text x="166" y="772" text-anchor="middle" class="label">ОБЗОР</text>
+    <text x="474" y="772" text-anchor="middle" class="label">ПРИВОД И СМАЗКА</text>
+    <text x="782" y="772" text-anchor="middle" class="label">ТРЕНДЫ</text>
+    <text x="1102" y="772" text-anchor="middle" class="label">ДИАГНОСТИКА</text>
+  </g>
+</svg>

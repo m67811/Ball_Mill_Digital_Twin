@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800">
+  <title>Шаровая мельница - концепция экрана HMI</title>
+  <desc>Статический макет экрана 1280 на 800. Значения условные. Поля и команды требуют настройки в TIA Portal.</desc>
+  <defs>
+    <style>
+      text{font-family:Arial,sans-serif;fill:#202a31} .small{font-size:14px;fill:#4e5b63} .label{font-size:16px;fill:#26363e} .tag{font-size:13px;fill:#526570} .value{font-size:26px;font-weight:bold} .title{font-size:26px;font-weight:bold} .section{font-size:17px;font-weight:bold;letter-spacing:1px} .card{fill:#e5e8ea;stroke:#88949c;stroke-width:1.5} .line{fill:none;stroke:#72928d;stroke-width:3} .good{fill:#287b43} .gold{fill:#e3bd72}
+    </style>
+  </defs>
+  <rect width="1280" height="800" fill="#c5cbd0"/>
+  <rect x="0" y="0" width="1280" height="70" fill="#d9dfe3"/>
+  <text x="30" y="30" class="small">УЧЕБНЫЙ ЦИФРОВОЙ ДВОЙНИК</text><text x="30" y="56" class="title">ШАРОВАЯ МЕЛЬНИЦА M-01</text>
+  <rect x="800" y="18" width="180" height="36" rx="1" fill="#d4e8da"/><circle cx="820" cy="36" r="6" fill="#287b43"/><text x="836" y="42" class="label">ПЛК: СВЯЗЬ</text>
+  <text x="1000" y="42" class="small">МАКЕТ · ЗНАЧЕНИЯ УСЛОВНЫЕ</text>
+  <rect x="20" y="84" width="815" height="402" rx="1" class="card"/><text x="40" y="113" class="section">ОБОРУДОВАНИЕ</text>
+  <text x="40" y="138" class="small">МНЕМОСХЕМА · M-01 / ПРИВОД / СМАЗКА</text><rect x="635" y="98" width="177" height="38" rx="1" fill="#d2d8dc"/><text x="650" y="123" class="label" font-size="16">■ ОСТАНОВЛЕН</text>
+  <!-- Условная мнемосхема в стилистике PCS 7 -->
+  <g id="mill-process" stroke-linejoin="round">
+    <text x="80" y="180" class="small">ПОДАЧА</text>
+    <path d="M90 194 H245 V241 H323 M664 241 H766 V275" fill="none" stroke="#657780" stroke-width="5"/>
+    <path d="M309 233 L323 241 L309 249Z M758 264 L766 279 L774 264Z" fill="#657780"/>
+    <text x="706" y="303" class="small">ПРОДУКТ</text>
+    <g id="drum" fill="#c5cdd2" stroke="#4b606c" stroke-width="2.5">
+      <path d="M323 219 L346 202 H638 L664 219 V263 L638 280 H346 L323 263Z"/>
+      <path d="M350 202 V280 M632 202 V280" fill="none"/>
+      <path d="M375 202 V280 M386 202 V280" fill="none" stroke-width="4"/>
+      <path d="M362 280 L349 297 H381 L370 280 M620 280 L609 297 H641 L628 280"/>
+      <path d="M339 301 H391 M599 301 H651" fill="none"/>
+    </g>
+    <text x="503" y="233" text-anchor="middle" font-size="19" font-weight="bold">M-01</text>
+    <text x="503" y="258" text-anchor="middle" class="small">ШАРОВАЯ МЕЛЬНИЦА</text>
+    <rect x="428" y="163" width="150" height="27" fill="#ffffff" stroke="#87969f"/>
+    <text x="438" y="182" class="tag">ST-201</text><text x="568" y="182" text-anchor="end" font-size="15">0,0 об/мин</text>
+    <path d="M503 190 V201" stroke="#87969f" stroke-width="1.5"/>
+    <path d="M169 342 H224 M284 342 H381 V283" fill="none" stroke="#4b606c" stroke-width="3"/>
+    <circle cx="140" cy="342" r="29" fill="#c5cdd2" stroke="#4b606c" stroke-width="2.5"/>
+    <text x="140" y="352" text-anchor="middle" font-size="28">M</text>
+    <rect x="224" y="319" width="60" height="46" fill="#c5cdd2" stroke="#4b606c" stroke-width="2.5"/>
+    <path d="M232 358 L276 326" fill="none" stroke="#4b606c" stroke-width="2"/>
+    <text x="140" y="390" text-anchor="middle" class="tag">ДВИГАТЕЛЬ</text>
+    <text x="254" y="390" text-anchor="middle" class="tag">РЕДУКТОР</text>
+    <rect x="70" y="404" width="275" height="28" fill="#d9dfe3" stroke="#9ca8af"/>
+    <text x="82" y="423" class="tag">RUN-201: 0</text><text x="210" y="423" class="tag">RDY-201: 1</text>
+    <path d="M471 406 H625 V301 M625 321 H407 V301 H365" fill="none" stroke="#638b9c" stroke-width="2.5"/>
+    <circle cx="450" cy="406" r="21" fill="#c5cdd2" stroke="#4b606c" stroke-width="2.5"/>
+    <path d="M440 396 L463 406 L440 416Z" fill="#91a6b1" stroke="#4b606c" stroke-width="1.5"/>
+    <text x="482" y="429" class="tag">НАСОС СМАЗКИ · RUN-202</text>
+    <rect x="649" y="359" width="151" height="28" fill="#ffffff" stroke="#87969f"/>
+    <text x="658" y="379" class="tag">PT-201</text><text x="790" y="379" text-anchor="end" font-size="15">0,0 бар</text>
+    <path d="M649 373 H625" fill="none" stroke="#87969f" stroke-dasharray="4 3"/>
+  </g>
+  <text x="42" y="459" class="small">TT-203 · подшипник</text><text x="230" y="459" class="label">25,0 °C</text><text x="393" y="459" class="small">AT-201 · угол</text><text x="540" y="459" class="label">0,0°</text>
+  <rect x="850" y="84" width="410" height="402" rx="1" class="card"/><text x="872" y="113" class="section">ПРИВОД И МЕЛЬНИЦА</text>
+  <text x="872" y="151" class="tag">ST-201 · DB100.DBD6</text><text x="872" y="177" class="label">Скорость барабана</text><text x="1218" y="177" text-anchor="end" class="value">0,0 <tspan font-size="15">об/мин</tspan></text>
+  <path d="M872 191 H1238 M872 252 H1238 M872 313 H1238 M872 374 H1238" stroke="#b1bbc2"/>
+  <text x="872" y="215" class="tag">IT-201 · DB102.DBD4</text><text x="872" y="240" class="label">Ток двигателя</text><text x="1218" y="240" text-anchor="end" class="value">0,0 <tspan font-size="15">А</tspan></text>
+  <text x="872" y="276" class="tag">WT-201 / WT-202 · DB102.DBD8 / 12</text><text x="872" y="301" class="label">Мощность электр. / вал</text><text x="1218" y="301" text-anchor="end" font-size="20">0,0 / 0,0 кВт</text>
+  <text x="872" y="337" class="tag">TT-201 / TT-202 · DB102.DBD16 / 20</text><text x="872" y="362" class="label">Двигатель / редуктор</text><text x="1218" y="362" text-anchor="end" font-size="20">25,0 / 25,0 °C</text>
+  <text x="872" y="398" class="tag">VT-201 · DB102.DBD24</text><text x="872" y="423" class="label">Вибрация опор</text><text x="1218" y="423" text-anchor="end" font-size="20">0,0 мм/с</text>
+  <rect x="20" y="501" width="405" height="212" rx="1" class="card"/><text x="40" y="532" class="section">СМАЗКА</text><text x="40" y="564" class="tag">RUN-202 / PS-201 · DB102.DBD52 / 56</text><text x="40" y="590" class="label">Насос: ВЫКЛ</text><text x="225" y="590" class="label">Давление: НЕТ</text><text x="40" y="621" class="tag">PT-201 / TT-204 · DB102.DBD44 / 48</text><text x="40" y="649" class="label">0,0 бар</text><text x="225" y="649" class="label">25,0 °C</text><rect x="40" y="667" width="180" height="32" rx="1" fill="#c8d4db"/><text x="130" y="689" text-anchor="middle" font-size="15">НАСОС · CMD-202</text>
+  <rect x="440" y="501" width="395" height="212" rx="1" class="card"/><text x="460" y="532" class="section">ЗАГРУЗКА И НАРАБОТКА</text><text x="460" y="564" class="tag">CALC-W201 · DB102.DBD28</text><text x="460" y="588" class="label">Масса шаров</text><text x="812" y="588" text-anchor="end" class="label">0 кг</text><text x="460" y="615" class="tag">CALC-V201 · DB102.DBD32</text><text x="460" y="639" class="label">Объёмная доля шаров</text><text x="812" y="639" text-anchor="end" class="label">0,0 %</text><text x="460" y="667" class="tag">CALC-H201 · DB102.DBD36</text><text x="812" y="689" text-anchor="end" class="label">0 с</text>
+  <rect x="850" y="501" width="410" height="212" rx="1" class="card"/><text x="872" y="532" class="section">УПРАВЛЕНИЕ</text><text x="872" y="559" class="tag">MODE-201 / SP-201 · DB103.DBX4.1 / DBD8</text><text x="872" y="584" class="label">Режим: ИНТЕРФЕЙС</text><text x="1218" y="584" text-anchor="end" font-size="20">12,0 об/мин</text><rect x="872" y="604" width="167" height="44" rx="1" fill="#c5ddd0"/><text x="956" y="633" text-anchor="middle" font-size="18" font-weight="bold">ПУСК</text><rect x="1051" y="604" width="167" height="44" rx="1" fill="#d9dfe3"/><text x="1135" y="633" text-anchor="middle" font-size="18" font-weight="bold">СТОП</text><text x="872" y="674" class="tag">CMD-201 · DB100.DBX4.1 / 4.2</text><text x="872" y="695" class="tag">RUN-201 · DB101.DBX0.0</text>
+  <rect x="0" y="729" width="1280" height="71" fill="#d9dfe3"/>
+  <rect x="20" y="740" width="292" height="48" fill="#b7c1c6" stroke="#64737b" stroke-width="2"/>
+  <rect x="328" y="740" width="292" height="48" fill="#d9dfe3" stroke="#9aa5ab"/>
+  <rect x="636" y="740" width="292" height="48" fill="#d9dfe3" stroke="#9aa5ab"/>
+  <rect x="944" y="740" width="316" height="48" fill="#d9dfe3" stroke="#9aa5ab"/>
+  <text x="166" y="771" text-anchor="middle" class="label">ОБЗОР</text>
+  <text x="474" y="771" text-anchor="middle" class="label">ПРИВОД И СМАЗКА</text>
+  <text x="782" y="771" text-anchor="middle" class="label">ТРЕНДЫ</text>
+  <text x="1102" y="771" text-anchor="middle" class="label">ДИАГНОСТИКА</text>
+</svg>

@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800">
+  <title>HMI: тренды мельницы</title>
+  <desc>Статический макет трендов для 12-дюймового HMI. Кривые и значения условные; архив WinCC не настроен.</desc>
+  <defs>
+    <style>
+      text{font-family:Arial,sans-serif;fill:#202a31}
+      .muted{font-size:14px;fill:#52616a}
+      .label{font-size:17px;fill:#26363e}
+      .tag{font-size:13px;fill:#526570}
+      .value{font-size:24px;font-weight:bold}
+      .title{font-size:25px;font-weight:bold}
+      .section{font-size:17px;font-weight:bold;letter-spacing:.5px}
+      .card{fill:#e5e8ea;stroke:#87949c;stroke-width:1.5}
+      .grid{stroke:#c1c9ce;stroke-width:1}
+      .axis{stroke:#64737b;stroke-width:1.5}
+      .series1{fill:none;stroke:#287b43;stroke-width:3}
+      .series2{fill:none;stroke:#3b6f83;stroke-width:3}
+      .series3{fill:none;stroke:#b28222;stroke-width:3}
+      .nav{fill:#d9dfe3;stroke:#9aa5ab;stroke-width:1}
+      .navactive{fill:#b7c1c6;stroke:#64737b;stroke-width:2}
+    </style>
+  </defs>
+  <rect width="1280" height="800" fill="#c5cbd0"/>
+  <rect width="1280" height="74" fill="#d9dfe3"/>
+  <text x="28" y="29" class="muted">УЧЕБНЫЙ ЦИФРОВОЙ ДВОЙНИК · МАКЕТ · КРИВЫЕ УСЛОВНЫЕ</text>
+  <text x="28" y="57" class="title">ТРЕНДЫ · M-01</text>
+  <rect x="936" y="18" width="178" height="38" fill="#d4e8da" stroke="#6e8f78"/>
+  <circle cx="956" cy="37" r="7" fill="#287b43"/>
+  <text x="972" y="43" class="label">ПЛК: СВЯЗЬ</text>
+  <rect x="1124" y="18" width="128" height="38" fill="#d9dfe3" stroke="#89959c"/>
+  <text x="1188" y="43" text-anchor="middle" class="label">ОСТАНОВ</text>
+
+  <rect x="20" y="90" width="610" height="286" class="card"/>
+  <text x="42" y="120" class="section">СКОРОСТЬ БАРАБАНА</text>
+  <text x="42" y="144" class="tag">ST-201 · DB100.DBD6 · об/мин</text>
+  <text x="600" y="144" text-anchor="end" class="value">12,4</text>
+  <g>
+    <path d="M74 170 H605 M74 208 H605 M74 246 H605 M74 284 H605 M74 322 H605" class="grid"/>
+    <path d="M74 170 V322 M180 170 V322 M286 170 V322 M392 170 V322 M498 170 V322 M605 170 V322" class="grid"/>
+    <path d="M74 170 V322 H605" class="axis"/>
+    <path d="M74 305 C110 300 135 282 180 277 S245 252 286 257 S355 220 392 224 S465 197 498 205 S565 180 605 185" class="series1"/>
+    <text x="62" y="326" text-anchor="end" class="tag">0</text>
+    <text x="62" y="174" text-anchor="end" class="tag">30</text>
+    <text x="74" y="344" class="tag">−60 c</text>
+    <text x="590" y="344" text-anchor="end" class="tag">СЕЙЧАС</text>
+  </g>
+
+  <rect x="650" y="90" width="610" height="286" class="card"/>
+  <text x="672" y="120" class="section">ТОК ДВИГАТЕЛЯ</text>
+  <text x="672" y="144" class="tag">IT-201 · DB102.DBD4 · А</text>
+  <text x="1230" y="144" text-anchor="end" class="value">18,6</text>
+  <g>
+    <path d="M704 170 H1235 M704 208 H1235 M704 246 H1235 M704 284 H1235 M704 322 H1235" class="grid"/>
+    <path d="M704 170 V322 M810 170 V322 M916 170 V322 M1022 170 V322 M1128 170 V322 M1235 170 V322" class="grid"/>
+    <path d="M704 170 V322 H1235" class="axis"/>
+    <path d="M704 300 C755 298 772 260 810 271 S875 232 916 246 S981 205 1022 225 S1090 193 1128 210 S1190 183 1235 190" class="series2"/>
+    <text x="692" y="326" text-anchor="end" class="tag">0</text>
+    <text x="692" y="174" text-anchor="end" class="tag">40</text>
+    <text x="704" y="344" class="tag">−60 c</text>
+    <text x="1220" y="344" text-anchor="end" class="tag">СЕЙЧАС</text>
+  </g>
+
+  <rect x="20" y="392" width="610" height="286" class="card"/>
+  <text x="42" y="422" class="section">ТЕМПЕРАТУРА</text>
+  <text x="42" y="446" class="tag">TT-201 / TT-202 · DB102.DBD16 / DBD20 · °C</text>
+  <line x1="48" y1="465" x2="76" y2="465" class="series1"/>
+  <text x="82" y="470" class="tag">Двигатель</text>
+  <line x1="180" y1="465" x2="208" y2="465" class="series3"/>
+  <text x="214" y="470" class="tag">Редуктор</text>
+  <text x="600" y="446" text-anchor="end" class="value">42,1 / 38,6</text>
+  <g>
+    <path d="M74 490 H605 M74 528 H605 M74 566 H605 M74 604 H605 M74 642 H605" class="grid"/>
+    <path d="M74 490 V642 M180 490 V642 M286 490 V642 M392 490 V642 M498 490 V642 M605 490 V642" class="grid"/>
+    <path d="M74 490 V642 H605" class="axis"/>
+    <path d="M74 620 C118 614 142 595 180 601 S244 572 286 580 S348 550 392 557 S454 523 498 535 S567 514 605 520" class="series1"/>
+    <path d="M74 631 C119 627 144 615 180 618 S244 601 286 606 S351 584 392 590 S458 570 498 578 S565 558 605 565" class="series3"/>
+    <text x="62" y="646" text-anchor="end" class="tag">20</text>
+    <text x="62" y="494" text-anchor="end" class="tag">80</text>
+    <text x="74" y="664" class="tag">−60 c</text>
+    <text x="590" y="664" text-anchor="end" class="tag">СЕЙЧАС</text>
+  </g>
+
+  <rect x="650" y="392" width="610" height="286" class="card"/>
+  <text x="672" y="422" class="section">ДАВЛЕНИЕ МАСЛА</text>
+  <text x="672" y="446" class="tag">PT-201 · DB102.DBD44 · бар</text>
+  <text x="1230" y="446" text-anchor="end" class="value">1,8</text>
+  <g>
+    <path d="M704 490 H1235 M704 528 H1235 M704 566 H1235 M704 604 H1235 M704 642 H1235" class="grid"/>
+    <path d="M704 490 V642 M810 490 V642 M916 490 V642 M1022 490 V642 M1128 490 V642 M1235 490 V642" class="grid"/>
+    <path d="M704 490 V642 H1235" class="axis"/>
+    <path d="M704 620 C756 616 776 588 810 588 S877 563 916 570 S981 542 1022 548 S1088 523 1128 534 S1192 510 1235 518" class="series2"/>
+    <text x="692" y="646" text-anchor="end" class="tag">0</text>
+    <text x="692" y="494" text-anchor="end" class="tag">3</text>
+    <text x="704" y="664" class="tag">−60 c</text>
+    <text x="1220" y="664" text-anchor="end" class="tag">СЕЙЧАС</text>
+  </g>
+
+  <text x="24" y="710" class="muted">Для истории настройте архивы тегов WinCC. Эти кривые - только иллюстрация, они не являются данными ПЛК.</text>
+  <rect x="0" y="730" width="1280" height="70" fill="#d9dfe3"/>
+  <rect x="20" y="741" width="292" height="48" class="nav"/>
+  <rect x="328" y="741" width="292" height="48" class="nav"/>
+  <rect x="636" y="741" width="292" height="48" class="navactive"/>
+  <rect x="944" y="741" width="316" height="48" class="nav"/>
+  <text x="166" y="772" text-anchor="middle" class="label">ОБЗОР</text>
+  <text x="474" y="772" text-anchor="middle" class="label">ПРИВОД И СМАЗКА</text>
+  <text x="782" y="772" text-anchor="middle" class="label">ТРЕНДЫ</text>
+  <text x="1102" y="772" text-anchor="middle" class="label">ДИАГНОСТИКА</text>
+</svg>
