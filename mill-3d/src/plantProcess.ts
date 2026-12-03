@@ -6,9 +6,9 @@ export const PLANT = {
   feedLengthM: 6.68, productLengthM: 4.94, elevatorLengthM: 4.6,
 } as const
 
-export type PlantSettings = { feedEnabled: boolean; productEnabled: boolean; feedRateTph: number }
-export const DEFAULT_PLANT_SETTINGS: PlantSettings = { feedEnabled: true, productEnabled: true, feedRateTph: 36 }
-export type PlantAction = 'refill' | 'ship'
+export type PlantSettings = { feedEnabled: boolean; productEnabled: boolean; feedRateTph: number; waterEnabled: boolean; aspirationEnabled: boolean; returnPct: number }
+export const DEFAULT_PLANT_SETTINGS: PlantSettings = { feedEnabled: true, productEnabled: true, feedRateTph: 36, waterEnabled: false, aspirationEnabled: false, returnPct: 0 }
+export type PlantAction = 'refill' | 'ship' | 'refillWater'
 export type PlantTelemetry = {
   timeS: number; settings: PlantSettings
   feedMassKg: number; productMassKg: number; millMassKg: number
@@ -22,11 +22,14 @@ export type PlantTelemetry = {
   feedDistanceM: number; productDistanceM: number; elevatorDistanceM: number
   feedReason: string; productReason: string; highLevelTrip: boolean
   addedKg: number; shippedKg: number; totalMassKg: number
+  waterLevelPct: number; waterFlowM3h: number; aspirationRunning: boolean; airFlowM3h: number; returnFlowTph: number
 }
 
 export function validatePlantSettings(value: PlantSettings): string | null {
   if (!value || typeof value.feedEnabled !== 'boolean' || typeof value.productEnabled !== 'boolean') return 'Ожидаются состояния приводов.'
   if (!Number.isFinite(value.feedRateTph) || value.feedRateTph < 0 || value.feedRateTph > 60) return 'Подача: от 0 до 60 т/ч.'
+  if (typeof value.waterEnabled !== 'boolean' || typeof value.aspirationEnabled !== 'boolean') return 'Проверьте команды воды и аспирации.'
+  if (!Number.isFinite(value.returnPct) || value.returnPct < 0 || value.returnPct > 80) return 'Возврат: от 0 до 80 %.'
   return null
 }
 
@@ -39,6 +42,7 @@ export function createPlantProcess() {
   let feedKg: number = PLANT.initialFeedKg, productKg: number = PLANT.initialProductKg, millKg = 0
   let timeS = 0, addedKg = 0, shippedKg = 0, highLevelTrip = false
   let feedFlow = 0, millFlow = 0, productFlow = 0, feedTempC = 25, elevatorTempC = 25
+  let waterM3 = 8, waterFlowM3h = 0, returnFlow = 0
   let feedReason = 'Ожидание мельницы', productReason = 'Ожидание материала'
   const feed: Belt = { cells: Array(24).fill(0), length: PLANT.feedLengthM, speed: 0, distance: 0 }
   const product: Belt = { cells: Array(18).fill(0), length: PLANT.productLengthM, speed: 0, distance: 0 }
@@ -74,8 +78,19 @@ export function createPlantProcess() {
     product.speed = approach(product.speed, outputRun ? 1 : 0, dt)
     elevator.speed = approach(elevator.speed, outputRun ? 0.8 : 0, dt)
     for (const belt of [feed, product, elevator]) if (belt.speed < 0.0001) belt.speed = 0
-    const toSilo = move(elevator, dt, PLANT.productCapacityKg - productKg)
-    productKg += toSilo
+    // Classifier divides elevator discharge; both destinations limit the transfer.
+    const fraction = settings.returnPct / 100
+    const productRoom = (PLANT.productCapacityKg - productKg) / (1 - fraction)
+    const returnRoom = fraction > 0 ? (PLANT.millCapacityKg - millKg) / fraction : Infinity
+    const classified = move(elevator, dt, Math.min(productRoom, returnRoom))
+    const recycled = classified * fraction
+    const toSilo = classified - recycled
+    millKg += recycled; productKg += toSilo
+    returnFlow = approach(returnFlow, recycled / dt * 3.6, dt, 0.6)
+    const waterRun = settings.waterEnabled && waterM3 > 0
+    const waterUsed = Math.min(waterM3, waterRun ? 2 / 3600 * dt : 0)
+    waterM3 -= waterUsed
+    waterFlowM3h = waterUsed / dt * 3600
     const toElevator = move(product, dt, capacity(elevator) - elevator.cells[0])
     elevator.cells[0] += toElevator
     const toProduct = available && settings.productEnabled && rpm > 0.1
@@ -102,20 +117,24 @@ export function createPlantProcess() {
       if (!available) {
         feed.speed = product.speed = elevator.speed = 0
         feedFlow = millFlow = productFlow = 0
+        waterFlowM3h = returnFlow = 0
         feedReason = productReason = 'Нет свежих данных мельницы'
         return
       }
       let remaining = Math.min(seconds, 60)
       while (remaining > 1e-9) { const dt = Math.min(0.05, remaining); step(dt, Math.abs(rpm), motorOn, available); remaining -= dt }
     },
-    configure(next: PlantSettings) {
-      const error = validatePlantSettings(next)
+    configure(next: Partial<PlantSettings>) {
+      if (!next || typeof next !== 'object' || Array.isArray(next)) throw new Error('Ожидаются настройки цеха.')
+      const merged = { ...settings, ...next }
+      const error = validatePlantSettings(merged)
       if (error) throw new Error(error)
-      settings = { ...next }
+      settings = merged
     },
     action(action: PlantAction) {
       if (action === 'refill') { const mass = Math.min(2000, PLANT.feedCapacityKg - feedKg); feedKg += mass; addedKg += mass }
       else if (action === 'ship') { const mass = Math.min(2000, productKg); productKg -= mass; shippedKg += mass }
+      else if (action === 'refillWater') waterM3 = 10
       else throw new Error('Неизвестное действие цеха.')
     },
     telemetry(): PlantTelemetry {
@@ -131,6 +150,8 @@ export function createPlantProcess() {
         feedBeltKg: [...feed.cells], productBeltKg: [...product.cells], elevatorKg: [...elevator.cells],
         feedDistanceM: feed.distance, productDistanceM: product.distance, elevatorDistanceM: elevator.distance,
         feedReason, productReason, highLevelTrip, addedKg, shippedKg,
+        waterLevelPct: waterM3 * 10, waterFlowM3h, aspirationRunning: settings.aspirationEnabled && feedReason !== 'Нет свежих данных мельницы',
+        airFlowM3h: settings.aspirationEnabled && feedReason !== 'Нет свежих данных мельницы' ? 5000 : 0, returnFlowTph: returnFlow,
         totalMassKg: feedKg + productKg + millKg + sum(feed.cells) + sum(product.cells) + sum(elevator.cells),
       }
     },

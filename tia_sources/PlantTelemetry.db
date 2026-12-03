@@ -1,0 +1,22 @@
+DATA_BLOCK "PlantTelemetry"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 0.1
+NON_RETAIN
+VAR
+    SchemaId : DInt := 1347178068;
+    UpdateCounter : DInt;
+    FeedMassKg : Real;
+    ProductMassKg : Real;
+    FeedFlowTph : Real;
+    ProductFlowTph : Real;
+    WaterLevelPct : Real;
+    WaterFlowM3h : Real;
+    AirFlowM3h : Real;
+    ReturnFlowTph : Real;
+    ReturnPct : Real;
+    WaterRunning : DInt;
+    AspirationRunning : DInt;
+    ProductHigh : DInt;
+END_VAR
+BEGIN
+END_DATA_BLOCK

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
+import misisLogo from './assets/MISIS_logoblock_filials_almalyk_RGB.svg'
 import { WorkshopCamera, WorkshopScene, WorkshopLabels, WorkshopLabelTracking } from './WorkshopScene'
 import { tags } from './signalTags'
 import { plantViews } from './plantViews'
@@ -348,9 +349,13 @@ export default function App() {
       </div>
 
       <header className="scene-title">
+        <div className="institution-logo"><img src={misisLogo} alt="Логотип Алмалыкского филиала НИТУ МИСИС" /></div>
+        <div className="scene-title-content">
         <div className="eyebrow">MILL LAB <span>/</span> УЧЕБНЫЙ ЦИФРОВОЙ ДВОЙНИК</div>
         <h1>Цех измельчения<span className="title-line-id">ЛИНИЯ 01</span></h1>
         <p>Подача сырья <span>→</span> Шаровая мельница <span>→</span> Готовый продукт</p>
+        <div className="institution-name">Кафедра ИТиАТПП АФ НИТУ МИСИС</div>
+        </div>
       </header>
 
       <section className="plant-context" aria-label="Выбранный участок">

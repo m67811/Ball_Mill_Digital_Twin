@@ -58,6 +58,33 @@ export function PlantPanel({ open, onClose, value, available, plcMode, busy, err
           <button type="submit" disabled={!live || busy}>Задать</button></div>
       </form>}
       {error && <p className="plc-error" role="alert">{error}</p>}
+      <h3>Вода, аспирация и классификация</h3>
+      <div className="plant-operation-buttons">
+        <button type="button" disabled={!live || busy} aria-pressed={value?.settings.waterEnabled}
+          onClick={() => { if (value) onSettings({ ...value.settings, waterEnabled: !value.settings.waterEnabled }) }}>
+          {value?.settings.waterEnabled ? 'Выключить воду' : 'Включить воду'}
+        </button>
+        <button type="button" disabled={!live || busy} onClick={() => onAction('refillWater')}>Наполнить бак воды</button>
+        <button type="button" disabled={!live || busy} aria-pressed={value?.settings.aspirationEnabled}
+          onClick={() => { if (value) onSettings({ ...value.settings, aspirationEnabled: !value.settings.aspirationEnabled }) }}>
+          {value?.settings.aspirationEnabled ? 'Выключить аспирацию' : 'Включить аспирацию'}
+        </button>
+      </div>
+      <div className="plant-sensors">
+        <Sensor id="LT-401" title="Уровень бака воды" value={show(value?.waterLevelPct)} unit="%" />
+        <Sensor id="FT-401" title="Расход воды" value={show(value?.waterFlowM3h)} unit="м³/ч" />
+        <Sensor id="FT-501" title="Расход воздуха" value={show(value?.airFlowM3h, 0)} unit="м³/ч" />
+        <Sensor id="FT-601" title="Возврат в мельницу" value={show(value?.returnFlowTph)} unit="т/ч" />
+      </div>
+      <form className="plant-rate-form" onSubmit={event => {
+        event.preventDefault()
+        if (value) onSettings({ ...value.settings, returnPct: Number(new FormData(event.currentTarget).get('returnPct')) })
+      }}>
+        <label htmlFor="plant-return">Доля возврата классификатора, %</label>
+        <div><input key={value?.settings.returnPct} id="plant-return" name="returnPct" type="number" min="0" max="80" step="1" defaultValue={value?.settings.returnPct ?? 0} required disabled={!live || busy} />
+          <button type="submit" disabled={!live || busy}>Задать</button></div>
+      </form>
+      <p className="plc-note">Учебные расчёты: вода учитывается отдельно от массы руды, воздух не влияет на процесс, разделение задано долей возврата. Сигналы пока не передаются в ПЛК.</p>
       <div className="plant-sensors" aria-label={section === 'feed' ? 'Показания датчиков подачи' : 'Показания датчиков продукта'}>
         {section === 'feed' ? <>
           <Sensor id="FT-101" title="Расход питателя" value={show(value?.feedFlowTph)} unit="т/ч" />

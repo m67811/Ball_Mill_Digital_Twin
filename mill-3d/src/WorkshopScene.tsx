@@ -40,6 +40,9 @@ const annotations: { at: Point; code: string; title: string; views: PlantView[] 
   { at: [-8.75, 5.9, -3], code: 'EL-01', title: 'Ковшовый элеватор', views: ['product'] },
   { at: [6.5, 3.8, 0], code: 'ST-102 / IT-102', title: 'Подающий конвейер', views: ['feed'] },
   { at: [-5.7, 2.3, -1.2], code: 'ST-302 / IT-302', title: 'Отводящий конвейер', views: ['product'] },
+  { at: [5, 2.5, -4.3], code: '04 / ВОДА', title: 'Бак и насос', views: ['overview'] },
+  { at: [-4.8, 4.1, -4.7], code: '05 / АСПИРАЦИЯ', title: 'Фильтр и вентилятор', views: ['overview'] },
+  { at: [-10, 6.1, -3], code: '06 / КЛАССИФИКАЦИЯ', title: 'Разделение и возврат', views: ['overview', 'product'] },
 ]
 
 // Labels belong to the main React DOM tree; camera updates only their projection.
@@ -64,7 +67,7 @@ export function WorkshopLabels({ overlayRef, view, visible, value, available, mi
     : `${tags.rpm} · – · ${tags.motorPowerKw} · –`
   return <div className="plant-labels" ref={overlayRef} hidden={!visible}>
     {annotations.map((label, i) => <div className="plant-label-anchor" key={label.code} hidden={!label.views.includes(view)}>
-      <div className="plant-tag"><b>{label.code}</b><span>{label.title}</span>{(showReadings || i > 2) && <small>{i === 1 ? millReading : readings[i]}</small>}</div>
+      <div className="plant-tag"><b>{label.code}</b><span>{label.title}</span>{i < readings.length && (showReadings || i > 2) && <small>{i === 1 ? millReading : readings[i]}</small>}</div>
     </div>)}
   </div>
 }
@@ -206,9 +209,26 @@ function Building() {
   </>
 }
 
+// Additional equipment is schematic; the return path is represented symbolically.
+function Utilities() {
+  return <>
+    <mesh position={[5, 1.1, -4.3]} castShadow><cylinderGeometry args={[0.8, 0.8, 2.2, 24]} /><meshStandardMaterial color="#5b9cac" metalness={0.4} roughness={0.5} /></mesh>
+    <Tube from={[5, 0.3, -4.3]} to={[3.7, 0.3, -4.3]} radius={0.09} color="#68b9d1" />
+    <Box at={[3.5, 0.3, -4.3]} size={[0.5, 0.5, 0.5]} color="#498b89" />
+    <Tube from={[3.5, 0.3, -4.3]} to={[3.5, 3.4, -4.3]} radius={0.09} color="#68b9d1" />
+    <Tube from={[3.5, 3.4, -4.3]} to={[2.6, 3.4, -1.2]} radius={0.09} color="#68b9d1" />
+    <Box at={[-4.8, 2.1, -4.7]} size={[1.2, 3.3, 1.2]} color="#8d9c9a" />
+    <Box at={[-3.3, 0.55, -4.7]} size={[1, 1.1, 1]} color="#dfb35d" />
+    <Tube from={[-3.3, 1.1, -4.7]} to={[-4.8, 3.8, -4.7]} radius={0.2} />
+    <Tube from={[-4.8, 3.3, -4.7]} to={[-1, 4.7, -1.3]} radius={0.16} />
+    <mesh position={[-10, 5.05, -3]} castShadow><cylinderGeometry args={[0.45, 0.24, 0.8, 16]} /><meshStandardMaterial color="#dfb35d" metalness={0.4} roughness={0.5} /></mesh>
+    <Tube from={[-10, 4.75, -3]} to={[-3.2, 3.4, -3]} radius={0.08} color="#c4a978" />
+  </>
+}
+
 export const WorkshopScene = memo(function WorkshopScene() {
   return <group>
-    <Building /><FeedStation /><ProductStation />
+    <Building /><FeedStation /><ProductStation /><Utilities />
   </group>
 })
 

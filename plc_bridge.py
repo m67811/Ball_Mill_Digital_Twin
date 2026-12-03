@@ -27,6 +27,10 @@ MODEL_TOKEN = secrets.token_urlsafe(32)
 # Optional telemetry DB, deliberately disabled until the matching TIA DB is installed.
 EXTENDED_DB = 102 if os.environ.get("MILL_EXTENDED_DB") == "102" else None
 CONTROL_DB = 103 if os.environ.get("MILL_PLC_COMMAND_DB") == "103" else None
+PLANT_DB = 104 if os.environ.get("MILL_PLANT_DB") == "104" else None
+PLANT_MAGIC = 0x504C4E54  # PLNT
+PLANT_FIELDS = ("feedMassKg", "productMassKg", "feedFlowTph", "productFlowTph",
+                "waterLevelPct", "waterFlowM3h", "airFlowM3h", "returnFlowTph", "returnPct")
 EXTENDED_MAGIC = 0x4D494C4C  # ASCII MILL, DINT at DB102.DBD0
 CONTROL_MAGIC = 0x4D434D44  # ASCII MCMD
 EXTENDED_FIELDS = ("motorCurrentA", "motorElectricalKw", "motorPowerKw", "motorTempC",
@@ -46,6 +50,9 @@ class PlcBridge:
         self.extended_updated: float | None = None
         self.extended_sequence = 0
         self.extended_values: dict[str, Any] | None = None
+        self.plant_error: str | None = None
+        self.plant_updated: float | None = None
+        self.plant_sequence = 0
         self.control: dict[str, Any] = {"enabled": CONTROL_DB is not None, "valid": False, "error": None}
         self.pulses: dict[int, float] = {}
         self.owns_ready = False
@@ -108,6 +115,7 @@ class PlcBridge:
                     self.control = {"enabled": CONTROL_DB is not None, "valid": False, "error": None}
                     self.extended_updated = None
                     self.extended_values = None
+                    self.plant_updated = None
 
     def status(self) -> dict[str, Any]:
         with self.lock:
@@ -122,6 +130,9 @@ class PlcBridge:
                              "fresh": self.extended_updated is not None and time.time() - self.extended_updated < 3,
                              "error": self.extended_error, "values": self.extended_values},
                 "control": self.control,
+                "plant": {"enabled": PLANT_DB is not None, "updatedAt": self.plant_updated,
+                          "fresh": self.plant_error is None and self.plant_updated is not None and time.time() - self.plant_updated < 3,
+                          "error": self.plant_error},
             }
 
     def connect(self, host: str, rack: int, slot: int, port: int) -> dict[str, Any]:
@@ -221,7 +232,7 @@ class PlcBridge:
                 del self.pulses[bit]
 
     def write_model_telemetry(self, speed: float, angle: float, extended: Any = None,
-                              expected_connection_id: int | None = None) -> dict[str, Any]:
+                              expected_connection_id: int | None = None, plant: Any = None) -> dict[str, Any]:
         if not math.isfinite(speed) or not math.isfinite(angle) or not 0 <= speed <= 35:
             raise ValueError("Скорость должна быть числом от 0 до 35 об/мин, угол – конечным числом.")
         with self.lock:
@@ -255,6 +266,25 @@ class PlcBridge:
                     self.extended_error = None
                 except Exception as exc:
                     self.extended_error = str(exc)
+            if PLANT_DB is not None:
+                try:
+                    if not isinstance(plant, dict):
+                        raise ValueError("Нет свежих данных цеха.")
+                    values = [float(plant[field]) for field in PLANT_FIELDS]
+                    states = [plant[field] for field in ("waterRunning", "aspirationRunning", "productHigh")]
+                    if not all(type(state) is bool for state in states):
+                        raise ValueError("Некорректные состояния цеха.")
+                    if not all(math.isfinite(value) and 0 <= value <= 1_000_000 for value in values):
+                        raise ValueError("Некорректные показания цеха.")
+                    if bytes(self.client.db_read(PLANT_DB, 0, 4)) != struct.pack(">I", PLANT_MAGIC):
+                        raise ValueError("Неверная сигнатура DB104.")
+                    sequence = (self.plant_sequence + 1) % 2_147_483_648
+                    self.client.db_write(PLANT_DB, 4, bytearray(struct.pack(">i9f3i", sequence, *values, *states)))
+                    self.plant_sequence = sequence
+                    self.plant_updated = time.time()
+                    self.plant_error = None
+                except Exception as exc:
+                    self.plant_error = str(exc)
             if self.values is not None:
                 self.values["millSpeedRpm"] = speed
                 self.values["millAngleDeg"] = normalized_angle
@@ -271,6 +301,8 @@ class PlcBridge:
         self.extended_updated = None
         self.extended_values = None
         self.extended_error = None
+        self.plant_updated = None
+        self.plant_error = None
         self.control = {"enabled": CONTROL_DB is not None, "valid": False, "error": None}
 
 
@@ -378,7 +410,7 @@ class Handler(BaseHTTPRequestHandler):
                 if type(connection_id) is not int:
                     raise ValueError("Отсутствует идентификатор соединения модели с ПЛК.")
                 self._send(200, bridge.write_model_telemetry(float(body["speedRpm"]), float(body["angleDeg"]),
-                                                            body.get("extended"), connection_id))
+                                                            body.get("extended"), connection_id, body.get("plant")))
             else:
                 self._send(404, {"error": "Маршрут не найден."})
         except (ValueError, TypeError, json.JSONDecodeError) as exc:

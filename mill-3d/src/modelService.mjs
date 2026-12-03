@@ -51,7 +51,7 @@ const exchangeTimer = setInterval(async () => {
       pumpOn = connected && plcControl.valid && Boolean(plcControl.pumpOn)
       if (connected && plcControl.valid && plcControl.speedEnabled) targetRpm = plcControl.targetRpm
     }
-    if (!connected) { lastError = 'ПЛК не подключён'; return }
+    if (!connected) { lastWrite = null; lastError = 'ПЛК не подключён'; return }
     if (seeded && status.connectionId != null && connectionId !== status.connectionId) {
       // A new PLC connection must not inherit the previous CPU's physical state.
       changingSetup = true
@@ -60,6 +60,7 @@ const exchangeTimer = setInterval(async () => {
         simulation = await createGrindingSimulation(setup)
         previous.dispose()
         plant = createPlantProcess()
+        lastWrite = null
         seeded = false
       } finally { changingSetup = false; lastTick = performance.now() }
     }
@@ -73,6 +74,8 @@ const exchangeTimer = setInterval(async () => {
       connectionId = status.connectionId ?? null
     }
     const value = simulation.telemetry()
+    const plantValue = plant.telemetry()
+    const plantFresh = seeded && connected && lastWrite && Date.now() - lastWrite < 2500
     const written = await fetch(`${api}/telemetry`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Mill-Token': process.env.MILL_MODEL_TOKEN || '' },
       body: JSON.stringify({ connectionId: status.connectionId, speedRpm: Math.max(0, value.rpm), angleDeg: value.angleDeg,
@@ -81,7 +84,13 @@ const exchangeTimer = setInterval(async () => {
           vibrationMmS: value.vibrationMmS, mediaMassKg: setupSummary(setup).mediaMassKg,
           solidPercent: setupSummary(setup).solidPercent, runningSeconds: value.runningSeconds,
           oilPressureBar: value.oilPressureBar, oilTempC: value.oilTempC,
-          lubricationPumpOn: value.lubricationPumpOn, lubricationReady: value.lubricationReady } }),
+          lubricationPumpOn: value.lubricationPumpOn, lubricationReady: value.lubricationReady },
+        plant: plantFresh ? { feedMassKg: plantValue.feedMassKg, productMassKg: plantValue.productMassKg,
+          feedFlowTph: plantValue.feedFlowTph, productFlowTph: plantValue.productFlowTph,
+          waterLevelPct: plantValue.waterLevelPct, waterFlowM3h: plantValue.waterFlowM3h,
+          airFlowM3h: plantValue.airFlowM3h, returnFlowTph: plantValue.returnFlowTph,
+          returnPct: plantValue.settings.returnPct, waterRunning: plantValue.waterFlowM3h > 0,
+          aspirationRunning: plantValue.aspirationRunning, productHigh: plantValue.productHigh } : null }),
       signal: AbortSignal.timeout(1500),
     })
     if (!written.ok) throw new Error(`Запись DB100: HTTP ${written.status}`)
@@ -89,6 +98,7 @@ const exchangeTimer = setInterval(async () => {
     lastError = null
   } catch (error) {
     connected = false
+    lastWrite = null
     motorOn = false
     if (plcControl.enabled) pumpOn = false
     lastError = error instanceof Error ? error.message : String(error)
@@ -130,7 +140,7 @@ const server = http.createServer(async (req, res) => {
         if (!seeded || !connected || !lastWrite || Date.now() - lastWrite >= 2500) throw new Error('Нет свежей связи с мельницей.')
         if (data.settings && data.action) throw new Error('Выберите настройку или действие.')
         if (data.settings) plant.configure(data.settings)
-        else if (data.action === 'refill' || data.action === 'ship') plant.action(data.action)
+        else if (data.action === 'refill' || data.action === 'ship' || data.action === 'refillWater') plant.action(data.action)
         else throw new Error('Неизвестная команда цеха.')
       } else if (req.url === '/api/model/pump') {
         if (plcControl.enabled) throw new Error('Насосом управляет DB103; измените команду в ПЛК.')

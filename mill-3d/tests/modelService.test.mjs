@@ -55,7 +55,8 @@ test('background physics keeps updating the PLC without a browser and accepts a 
     const plantSettings = { feedEnabled: false, productEnabled: true, feedRateTph: 18 }
     const plantResponse = await fetch(`${endpoint}/plant`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settings: plantSettings }) })
     assert.equal(plantResponse.status, 200)
-    assert.deepEqual((await state()).plant.settings, plantSettings)
+    const appliedSettings = (await state()).plant.settings
+    for (const [key, value] of Object.entries(plantSettings)) assert.equal(appliedSettings[key], value)
     const badPlant = await fetch(`${endpoint}/plant`, { method: 'POST', body: JSON.stringify({ settings: { ...plantSettings, feedRateTph: 100 } }) })
     assert.equal(badPlant.status, 400)
     const beforeRefill = (await state()).plant.feedMassKg

@@ -115,3 +115,23 @@ test('loss of source freezes transport and mass; recovery resumes, and invalid c
   assert.ok(resumed.feedMassKg < lost.feedMassKg)
   balance(resumed)
 })
+
+test('classifier return conserves solids and utilities pause with missing data', () => {
+  const model = createPlantProcess()
+  model.configure({ returnPct: 40, waterEnabled: true, aspirationEnabled: true })
+  let value = step(model, 100)
+  assert.ok(value.returnFlowTph > 0 && value.productFlowTph > 0)
+  assert.ok(value.waterLevelPct < 80 && value.waterFlowM3h > 0)
+  assert.equal(value.airFlowM3h, 5000)
+  balance(value)
+  const level = value.waterLevelPct
+  model.advance(5, 12, true, false)
+  value = model.telemetry()
+  assert.equal(value.waterLevelPct, level)
+  assert.equal(value.waterFlowM3h, 0)
+  assert.equal(value.airFlowM3h, 0)
+  balance(value)
+  model.action('refillWater')
+  assert.equal(model.telemetry().waterLevelPct, 100)
+  assert.throws(() => model.configure({ returnPct: 81 }))
+})
