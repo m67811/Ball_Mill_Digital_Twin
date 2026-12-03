@@ -354,7 +354,7 @@ export default function App() {
         <div className="eyebrow">MILL LAB <span>/</span> УЧЕБНЫЙ ЦИФРОВОЙ ДВОЙНИК</div>
         <h1>Цех измельчения<span className="title-line-id">ЛИНИЯ 01</span></h1>
         <p>Подача сырья <span>→</span> Шаровая мельница <span>→</span> Готовый продукт</p>
-        <div className="institution-name">Кафедра ИТиАТПП АФ НИТУ МИСИС</div>
+        <div className="institution-name">Кафедра ИТиАТПП АФ НИТУ МИСИС <span className="copyright-notice">© Все права защищены.</span></div>
         </div>
       </header>
 

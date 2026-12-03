@@ -7,6 +7,7 @@
 .institution-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .scene-title-content { min-width: 0; }
 .institution-name { margin-top: 4px; color: #c2d6de; font-size: 10px; line-height: 1.2; }
+.copyright-notice { display: inline-block; margin-left: 8px; color: #a7c1cc; white-space: nowrap; }
 .workshop-shell .eyebrow { color: #8faeba; font-size: 9px; letter-spacing: .14em; }
 .eyebrow > span { margin: 0 8px; color: #5a7c89; }
 .workshop-shell .scene-title h1 { display: flex; align-items: center; gap: 15px; margin: 7px 0 5px; font-size: 24px; font-weight: 600; letter-spacing: -.04em; }
